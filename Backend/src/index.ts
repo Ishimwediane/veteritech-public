@@ -3,6 +3,8 @@ import dotenv from 'dotenv';
 import sequelize from './config/database';
 import usersRoutes from './routes/userRoutes';
 import authRoutes from './routes/authRoute';
+import contactRoutes from './routes/contactRoute'
+import productRoutes from './routes/productRoutes'
 
 import { errorHandler } from './middleware/errorHandler';
 
@@ -19,6 +21,8 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
+app.use('/',contactRoutes)
+app.use('/product',productRoutes)
 
 // Error handling middleware
 app.use(errorHandler);
