@@ -38,14 +38,14 @@ const SignUpPage = () => {
           <div className="text-center">
             <h1 className="text-3xl font-bold text-gray-800">Create Your Account</h1>
             <p className="mt-4 text-xl text-gray-600">First, Tell Us Who You Are</p>
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="mt-8 grid grid-cols-1 w-2xl sm:grid-cols-3 gap-4">
               {roles.map((role) => (
                 <button
                   key={role.name}
                   onClick={() => setSelectedRole(role.name as Role)}
                   className="flex flex-col items-center justify-center w-full p-4 bg-white/70 text-gray-700 border-2 border-gray-200/80 rounded-lg transition-all duration-300 hover:border-brand-green hover:bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-green"
                 >
-                  <div className="text-brand-green">{role.icon}</div>
+                  <div className="text-brand-green ">{role.icon}</div>
                   <span className="mt-2 text-md font-semibold">{role.name}</span>
                 </button>
               ))}
@@ -53,7 +53,7 @@ const SignUpPage = () => {
           </div>
         ) : (
           <div>
-            <h2 className="text-2xl font-bold text-center text-gray-800">
+            <h2 className="text-2xl   font-bold text-center text-gray-800">
               Signing up as a <span className="text-brand-green">{selectedRole}</span>
             </h2>
             <form className="mt-8 space-y-6" onSubmit={handleSignUp}>
@@ -108,23 +108,24 @@ const SignUpPage = () => {
 
             <div className="mt-6 flex justify-center">
              <button
-  onClick={handleGoogleSignIn}
-  type="button"
-  className=" flex items-center justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100
-    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-green transition-colors duration-200 ease-in-out shadow-sm ">
-  <FcGoogle size={24} />
-  Continue with Google
-</button>
+             onClick={handleGoogleSignIn}
+              type="button"
+           className=" flex items-center w-1/2 justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100
+          focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-green transition-colors duration-200 ease-in-out shadow-sm ">
+           <FcGoogle size={24} />
+          Continue with Google
+          </button>
 
             </div>
 
             <div className="mt-6 text-center">
               <button
-                onClick={() => setSelectedRole(null)}
-                className="text-xl font-medium text-brand-green hover:underline"
-              >
-                Change role selection
-              </button>
+  onClick={() => setSelectedRole(null)}
+  className="text-xl font-medium text-green-800 hover:underline"
+>
+  Change role selection
+</button>
+
             </div>
           </div>
         )}
@@ -132,8 +133,8 @@ const SignUpPage = () => {
         <p className="mt-8  text-center text-2xl text-gray-600">
           Already have an account?{' '}
           <Link href="/login" style={{ color: '#006838' }} className="font-medium hover:underline">
-  Log In
-</Link>
+            Log In
+       </Link>
 
         </p>
       </div>

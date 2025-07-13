@@ -19,11 +19,11 @@ const LoginPage = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4 bg-cover bg-center"
+      className="min-h-screen  w-full flex items-center justify-center p-4 bg-cover bg-center"
       style={{ backgroundImage: 'url(/shared-bg.jpg)' }}
-    >
+       >
      
-      <div className="w-full max-w-md bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 flex flex-col justify-between h-[85vh] max-h-[750px]">
+      <div className="w-3xl min bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 flex flex-col justify-between h-[85vh] max-h-[750px]">
         
         <div className="text-center">
           <h1 className="text-3xl font-bold text-gray-800 mb-2">
@@ -33,8 +33,6 @@ const LoginPage = () => {
             Log in to your <span className="text-brand-green font-semibold">Veter-Tech</span> account.
           </p>
         </div>
-
-        <div>
           <form className="space-y-6" onSubmit={handleLogin}>
             <div>
               <label htmlFor="email" className="text-sm font-medium text-gray-700">Email Address</label>
@@ -44,9 +42,11 @@ const LoginPage = () => {
             <div>
               <div className="flex justify-between items-center">
                 <label htmlFor="password" className="text-sm font-medium text-gray-700">Password</label>
-                <a href="#" className="text-sm text-brand-green hover:underline">Forgot password?</a>
+            
               </div>
+              
               <input id="password" name="password" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="••••••••" />
+              <a href="#" className="text-xl  text-green-800 hover:underline">Forgot password?</a>
             </div>
 
             <button
@@ -62,13 +62,13 @@ const LoginPage = () => {
             <span className="absolute px-3 text-sm text-gray-600 bg-white/80 backdrop-blur-sm rounded-full">OR</span>
           </div>
           
-          <button onClick={handleGoogleSignIn} className="w-full flex items-center justify-center py-3 border border-gray-300 rounded-md bg-white/90 hover:bg-white text-sm font-medium text-gray-700">
+          <button onClick={handleGoogleSignIn} className="w-full flex items-center  justify-center py-3 border border-gray-300 rounded-4xl bg-green-50 hover:bg-white text-xl font-medium text-gray-700">
               <FcGoogle className="w-5 h-5 mr-2" />
               Continue with Google
           </button>
-        </div>
         
-        <p className="text-center text-gray-600">
+        
+        <p className="text-center text-xl text-gray-600">
           Don't have an account?{' '}
          <Link href="/signup" className="font-medium text-green-800 hover:underline">
             Sign Up

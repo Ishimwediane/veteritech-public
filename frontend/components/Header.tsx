@@ -22,12 +22,12 @@ const Header = () => {
             About
           </Link>
           <li>
-            <a
-              href="#product"
+            <Link
+              href="/product"
               className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
             >
               Product
-            </a>
+            </Link>
           </li>
 
           <li>
