@@ -3,19 +3,64 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { FcGoogle } from 'react-icons/fc';
-import { FaUserMd, FaTractor, FaUser } from 'react-icons/fa';
+import { FaUserMd, FaTractor, FaUser, FaArrowLeft } from 'react-icons/fa';
+import { useRouter } from 'next/navigation';
 
-type Role = 'Veterinary' | 'Farmer' | 'Guest';
+type Role = 'veterinarian' | 'farmer' | 'user';
 
 const SignUpPage = () => {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const router = useRouter();
 
-  const handleSignUp = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSignUp = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setError('');
+
+    if (!selectedRole) {
+      setError("Please select a role first.");
+      return;
+    }
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
-    console.log('Signing up with:', { ...data, role: selectedRole });
-    alert(`Account creation for ${data.username} as a ${selectedRole} is in progress!`);
+
+    if (data.password !== data.confirmPassword) {
+      setError("Passwords do not match. Please try again.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch('/auth/signup', {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.name, 
+          email: data.email,
+          password: data.password,
+          confirmPassword: data.confirmPassword,
+          role: selectedRole, 
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.message || "Failed to register. Please try again.");
+        return;
+      }
+      
+      alert(`Account created successfully! Welcome, ${result.user?.name || data.name}. You will now be redirected to the login page.`);
+      router.push("/login");
+
+    } catch (err) {
+      setError("A network error occurred. Please check your connection and try again.");
+      console.error("Signup error:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGoogleSignIn = () => {
@@ -23,9 +68,9 @@ const SignUpPage = () => {
   };
 
   const roles = [
-    { name: 'Veterinary', icon: <FaUserMd size={32} /> },
-    { name: 'Farmer', icon: <FaTractor size={32} /> },
-    { name: 'Guest', icon: <FaUser size={32} /> },
+    { displayName: 'Veterinary', value: 'veterinarian', icon: <FaUserMd size={32} /> },
+    { displayName: 'Farmer', value: 'farmer', icon: <FaTractor size={32} /> },
+    { displayName: 'Guest', value: 'user', icon: <FaUser size={32} /> },
   ];
 
   return (
@@ -33,109 +78,77 @@ const SignUpPage = () => {
       className="min-h-screen w-full flex items-center justify-center p-4 bg-cover bg-center"
       style={{ backgroundImage: 'url(/shared-bg.jpg)' }}
     >
-      <div className="w-full sm:w-3/4 md:w-1/2 max-w-3xl bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8">
+      <div className="w-full max-w-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 relative">
         {!selectedRole ? (
           <div className="text-center">
             <h1 className="text-3xl font-bold text-gray-800">Create Your Account</h1>
             <p className="mt-4 text-xl text-gray-600">First, Tell Us Who You Are</p>
-            <div className="mt-8 grid grid-cols-1 w-2xl sm:grid-cols-3 gap-4">
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
               {roles.map((role) => (
                 <button
-                  key={role.name}
-                  onClick={() => setSelectedRole(role.name as Role)}
-                  className="flex flex-col items-center justify-center w-full p-4 bg-white/70 text-gray-700 border-2 border-gray-200/80 rounded-lg transition-all duration-300 hover:border-brand-green hover:bg-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-green"
+                  key={role.value}
+                  onClick={() => setSelectedRole(role.value as Role)}
+                  className="flex flex-col items-center justify-center w-full p-4 bg-white/70 text-gray-700 border-2 border-transparent rounded-lg transition-all duration-300 hover:border-brand-green hover:bg-white"
                 >
-                  <div className="text-brand-green ">{role.icon}</div>
-                  <span className="mt-2 text-md font-semibold">{role.name}</span>
+                  <div className="text-brand-green">{role.icon}</div>
+                  <span className="mt-2 text-md font-semibold">{role.displayName}</span>
                 </button>
               ))}
             </div>
           </div>
         ) : (
           <div>
-            <h2 className="text-2xl   font-bold text-center text-gray-800">
-              Signing up as a <span className="text-brand-green">{selectedRole}</span>
+            <button onClick={() => setSelectedRole(null)} className="absolute top-6 left-6 text-gray-600 hover:text-brand-green transition-colors"><FaArrowLeft size={22} /></button>
+            <h2 className="text-2xl font-bold text-center text-gray-800">
+              Signing up as a <span className="text-brand-green capitalize">{selectedRole}</span>
             </h2>
-            <form className="mt-8 space-y-6" onSubmit={handleSignUp}>
+            <form className="mt-8 space-y-4" onSubmit={handleSignUp}>
               <div>
-                <label htmlFor="username" className="text-sm font-medium text-gray-700">
-                  Username
-                </label>
-                <input
-                  id="username"
-                  name="username"
-                  type="text"
-                  required
-                  className="w-full px-3 py-2 mt-1 bg-white/70 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green"
-                  placeholder="Your username"
-                />
+                <label htmlFor="name" className="text-sm font-medium text-gray-700">Full Name</label>
+                <input id="name" name="name" type="text" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Your full name"/>
               </div>
               <div>
-                <label htmlFor="email" className="text-sm font-medium text-gray-700">
-                  Email address
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  required
-                  className="w-full px-3 py-2 mt-1 bg-white/70 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green"
-                  placeholder="you@example.com"
-                />
+                <label htmlFor="email" className="text-sm font-medium text-gray-700">Email address</label>
+                <input id="email" name="email" type="email" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="you@example.com"/>
               </div>
               <div>
-                <label htmlFor="password" className="text-sm font-medium text-gray-700">
-                  Password
-                </label>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  className="w-full px-3 py-2 mt-1 bg-white/70 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green"
-                  placeholder="••••••••"
-                />
+                <label htmlFor="password" className="text-sm font-medium text-gray-700">Password</label>
+                <input id="password" name="password" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Minimum 6 characters"/>
+              </div>
+              <div>
+                <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">Confirm Password</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Repeat your password"/>
               </div>
               <button
-  type="submit"
-  className="w-full px-4 py-3 font-bold text-white rounded-md transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2"
-  style={{ backgroundColor: '#006838' }}
->
-  Create Account
-</button>
-
+                type="submit"
+                disabled={loading}
+                className={`w-full px-4 py-3 font-bold text-white rounded-md  bg-green-800 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 ${loading ? 'bg-green-400 cursor-not-allowed' : 'bg-brand-green hover:bg-green-800'}`}
+              >
+                {loading ? 'Creating Account...' : 'Create Account'}
+              </button>
+              {error && (
+                <p className="text-center text-red-600 font-medium text-sm mt-2">{error}</p>
+              )}
             </form>
 
-            <div className="mt-6 flex justify-center">
-             <button
-             onClick={handleGoogleSignIn}
-              type="button"
-           className=" flex items-center w-1/2 justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100
-          focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-green transition-colors duration-200 ease-in-out shadow-sm ">
-           <FcGoogle size={24} />
-          Continue with Google
-          </button>
-
+            <div className="relative flex items-center justify-center my-6">
+              <div className="w-full border-t border-gray-400"></div>
+              <span className="absolute px-3 text-sm text-gray-500 bg-white/80 backdrop-blur-sm rounded-full">OR</span>
             </div>
-
-            <div className="mt-6 text-center">
-              <button
-  onClick={() => setSelectedRole(null)}
-  className="text-xl font-medium text-green-800 hover:underline"
->
-  Change role selection
-</button>
-
+            
+            <div className="flex justify-center">
+              <button onClick={handleGoogleSignIn} type="button" className="flex items-center w-full sm:w-auto justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100 shadow-sm">
+                <FcGoogle size={24} />
+                Continue with Google
+              </button>
             </div>
           </div>
         )}
-
-        <p className="mt-8  text-center text-2xl text-gray-600">
+        <p className="mt-8 text-center  ttext-base text-gray-600">
           Already have an account?{' '}
-          <Link href="/login" style={{ color: '#006838' }} className="font-medium hover:underline">
+          <Link href="/login" className="font-medium text-green-800 hover:underline">
             Log In
-       </Link>
-
+          </Link>
         </p>
       </div>
     </div>

@@ -46,7 +46,7 @@ const LoginPage = () => {
               </div>
               
               <input id="password" name="password" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="••••••••" />
-              <a href="#" className="text-xl  text-green-800 hover:underline">Forgot password?</a>
+              <Link href="/forgot-password" className="text-xl  text-green-800 hover:underline">Forgot password?</Link>
             </div>
 
             <button
