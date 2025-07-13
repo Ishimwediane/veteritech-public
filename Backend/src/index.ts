@@ -6,10 +6,12 @@ import authRoutes from './routes/authRoute';
 import contactRoutes from './routes/contactRoute';
 import productRoutes from './routes/productRoutes';
 import blogRoutes from './routes/blogRoute';
+import passport from 'passport';  
 import { errorHandler } from './middleware/errorHandler';
 
 dotenv.config();
 const app = express();
+app.use(passport.initialize());
 
 // Middleware
 app.use(express.json({ limit: '10mb' }));
