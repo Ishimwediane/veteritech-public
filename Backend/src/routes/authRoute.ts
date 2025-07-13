@@ -7,6 +7,8 @@ import {
   resetPassword 
 } from '../controllers/authController';
 import { validate } from '../middleware/validationMiddleware';
+import passport from '../config/passport';
+import jwt from 'jsonwebtoken';
 import { 
   signupSchema, 
 
@@ -22,5 +24,37 @@ router.post('/signup', validate(signupSchema), signup);
 router.post('/login', validate(loginSchema), login);
 router.post('/forgot-password', validate(forgotPasswordSchema), forgotPassword);
 router.post('/reset-password/:token', validate(resetPasswordSchema), resetPassword);
+
+router.get(
+  '/google',
+  passport.authenticate('google', { scope: ['profile', 'email'] })
+);
+
+router.get(
+  '/google/callback',
+  passport.authenticate('google', { session: false, failureRedirect: '/login-failed' }),
+  (req, res) => {
+    const user = req.user as any;
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      process.env.JWT_SECRET!,
+      { expiresIn: '1d' }
+    );
+
+    // Return token and user data to frontend
+    res.status(200).json({
+      message: 'Login successful',
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        name: user.name,
+      },
+    });
+  }
+);
+
 
 export default router;

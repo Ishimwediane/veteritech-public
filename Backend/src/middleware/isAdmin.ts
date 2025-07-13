@@ -1,10 +1,24 @@
-// middleware/isAdmin.ts
-import { Response, NextFunction } from 'express';
-import { AuthRequest } from './authMiddleware';
+import { Request, Response, NextFunction } from 'express';
 
-export const isAdmin = (req: AuthRequest, res: Response, next: NextFunction) => {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Access denied. Admins only.' });
+interface JwtPayload {
+  id: number;
+  email: string;
+  role: 'user' | 'admin';
+  iat: number;
+  exp: number;
+}
+
+export const isAdmin = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void => {
+  const user = (req as any).user as JwtPayload;
+
+  if (user?.role !== 'admin') {
+    res.status(403).json({ message: 'Forbidden: Admins only' }); // ✅ no return
+    return;
   }
+
   next();
 };
