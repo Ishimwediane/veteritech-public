@@ -1,26 +1,22 @@
-import express, { Router } from 'express';
+// routes/adminUserRoutes.ts
+import express from 'express';
 import { 
-  signup, 
- 
-  login, 
-  forgotPassword, 
-  resetPassword 
-} from '../controllers/authController';
-import { validate } from '../middleware/validationMiddleware';
-import { 
-  signupSchema, 
-   
-  loginSchema, 
-  forgotPasswordSchema, 
-  resetPasswordSchema 
-} from '../schema/authSchema';
+  getAllUsers, 
+  getById, 
+  updateUser, 
+  deleteUser, 
+  search 
+} from '../controllers/userController';
+import { authenticated } from '../middleware/authMiddleware';
+import { isAdmin } from '../middleware/isAdmin';
 
-const router: Router = express.Router();
+const router = express.Router();
 
-router.post('/signup', validate(signupSchema), signup);
 
-router.post('/login', validate(loginSchema), login);
-router.post('/forgot-password', validate(forgotPasswordSchema), forgotPassword);
-router.post('/reset-password/:token', validate(resetPasswordSchema), resetPassword);
+router.get('/users', authenticated,isAdmin,getAllUsers);
+router.get('/users/search', authenticated,isAdmin,search);
+router.get('/users/:id',authenticated,isAdmin, getById);
+router.put('/users/:id', authenticated,isAdmin,updateUser);
+router.delete('/users/:id', authenticated,isAdmin,deleteUser);
 
 export default router;

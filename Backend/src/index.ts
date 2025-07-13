@@ -20,7 +20,8 @@ app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/', contactRoutes);
 app.use('/product', productRoutes);
-app.use('/', blogRoutes); // fixed from './' to '/'
+app.use('/', blogRoutes); 
+
 
 // Error handling middleware
 app.use(errorHandler);
