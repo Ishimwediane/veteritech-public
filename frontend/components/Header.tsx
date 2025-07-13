@@ -56,21 +56,22 @@ const Header = () => {
           </li>
 
           <li>
-            <button
+            <Link href="/login"
               className="bg-amber-500 text-white border border-transparent px-6 py-2
              rounded-xl text-lg font-bold hover:bg-black hover:border-white cursor-pointer 
              transition-colors duration-300"
             >
               Login
-            </button>
+            </Link>
           </li>
           <li>
-            <button
-              className="bg-amber-500 text-white border border-transparent px-6 py-2 
-            rounded-xl text-lg font-bold hover:bg-black cursor-pointer transition-colors duration-300"
-            >
-              SignUp
-            </button>
+            <Link
+  href="/signup"
+  className="bg-amber-500 text-white border border-transparent px-6 py-2 
+rounded-xl text-lg font-bold hover:bg-black cursor-pointer transition-colors duration-300"
+>
+  SignUp
+</Link>
           </li>
         </ul>
       </div>
