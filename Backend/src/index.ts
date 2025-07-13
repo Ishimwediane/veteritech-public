@@ -7,10 +7,17 @@ import contactRoutes from './routes/contactRoute';
 import productRoutes from './routes/productRoutes';
 import blogRoutes from './routes/blogRoute';
 import passport from 'passport';  
+import cors from 'cors'; 
 import { errorHandler } from './middleware/errorHandler';
 
 dotenv.config();
 const app = express();
+
+app.use(cors({
+  origin: 'http://localhost:3000', // Change this to your frontend URL
+  credentials: true, // Set to true if you use cookies or auth headers
+}));
+
 app.use(passport.initialize());
 
 // Middleware
