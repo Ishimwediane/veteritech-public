@@ -8,7 +8,11 @@ import productRoutes from './routes/productRoutes';
 import blogRoutes from './routes/blogRoute';
 import passport from 'passport';
 import cors from 'cors';
+import productClickRoutes from './routes/productClickRoute'
+import statsRoute from './routes/statsRoute';
 import { errorHandler } from './middleware/errorHandler';
+import productRatingRoute from './routes/productRatingRoute';
+import cartRoute from './routes/cartRoute';
 
 dotenv.config();
 
@@ -64,7 +68,11 @@ app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/', contactRoutes);
 app.use('/product', productRoutes);
-app.use('/', blogRoutes);
+app.use('/blog', blogRoutes);
+app.use('/', productClickRoutes);
+app.use('/', productRatingRoute);
+app.use('/', cartRoute);
+app.use('/stats', statsRoute);
 
 // ✅ ERROR HANDLER
 app.use(errorHandler);

@@ -29,7 +29,7 @@ export function generateJWT(user: Users): string {
 }
 
 export const generateResetToken = (email: string): string => {
-  return jwt.sign({ email }, JWT_SECRET, { expiresIn: '20m' });
+  return jwt.sign({ email }, JWT_SECRET, { expiresIn: '30m' });
 };
 
 export function generateVerifyToken(payload: VerifyPayload): string {

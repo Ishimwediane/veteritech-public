@@ -38,6 +38,9 @@ export const signup = asyncHandler(async (
 
   const newUser = await authService.create({ name, email, password, role });
 
+  // Generate JWT token for the new user
+  const token = generateJWT(newUser);
+
   res.status(201).json({
     success: true,
     message: 'User created successfully.',
@@ -47,7 +50,8 @@ export const signup = asyncHandler(async (
         name: newUser.name,
         email: newUser.email,
         role: newUser.role
-      }
+      },
+      token
     }
   });
 }) as RequestHandler;
