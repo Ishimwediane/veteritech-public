@@ -11,15 +11,18 @@ import cors from 'cors';
 import { errorHandler } from './middleware/errorHandler';
 
 dotenv.config();
+
 const app = express();
 
-// ✅ CORS Config
+// ✅ CORS CONFIGURATION
 const allowedOrigins = [
   'http://localhost:3000',
+  'http://localhost:5173',
   'https://veteritech.onrender.com',
+
 ];
 
-// ✅ Allow Origins Dynamically
+// ✅ Dynamically validate allowed origins
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
@@ -30,9 +33,11 @@ app.use(cors({
     }
   },
   credentials: true,
+  methods: "GET,POST,PUT,DELETE,OPTIONS",
+  allowedHeaders: "Content-Type,Authorization,Origin",
 }));
 
-// ✅ Extra Safety: Force Headers Globally
+// ✅ Optional: Redundant CORS headers for safety (can skip OPTIONS errors)
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin && allowedOrigins.includes(origin)) {
@@ -47,27 +52,27 @@ app.use((req, res, next) => {
   next();
 });
 
-// ✅ Initialize Passport
-app.use(passport.initialize());
-
-// ✅ Middlewares
+// ✅ Body Parsers
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// ✅ Routes
+// ✅ Initialize Passport
+app.use(passport.initialize());
+
+// ✅ API ROUTES
 app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/', contactRoutes);
 app.use('/product', productRoutes);
 app.use('/', blogRoutes);
 
-// ✅ Error Handler
+// ✅ ERROR HANDLER
 app.use(errorHandler);
 
-// ✅ Database + Server start
+// ✅ DATABASE CONNECTION AND SERVER START
 const PORT = process.env.PORT || 5000;
 sequelize.sync({ force: false }).then(() => {
   app.listen(PORT, () =>
-    console.log(`✅ Server running on port ${PORT}`)
+    console.log(`✅ Server running on http://localhost:${PORT}`)
   );
-}).catch(err => console.error('DB Sync Error:', err));
+}).catch(err => console.error('❌ DB Sync Error:', err));
