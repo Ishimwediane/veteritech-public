@@ -17,6 +17,7 @@ app.use(cors({
   origin: 'http://localhost:3000', // Change this to your frontend URL
   credentials: true, // Set to true if you use cookies or auth headers
 }));
+app.options('*', cors());
 
 app.use(passport.initialize());
 
