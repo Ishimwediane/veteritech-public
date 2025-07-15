@@ -2,15 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FcGoogle } from 'react-icons/fc';
 
 const LoginPage = () => {
+  const router = useRouter();
   const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
     console.log('Logging in with:', data);
     alert(`Welcome back, ${data.email}!`);
+    router.push('/dashboard'); 
   };
 
   const handleGoogleSignIn = () => {
@@ -18,10 +21,24 @@ const LoginPage = () => {
   };
 
   return (
-    <div
-      className="min-h-screen  w-full flex items-center justify-center p-4 bg-cover bg-center"
-      style={{ backgroundImage: 'url(/shared-bg.jpg)' }}
-       >
+    <div className="relative min-h-screen w-full flex items-center justify-center p-4">
+  {/* dark overlay */}
+  <div className="absolute inset-0 bg-black/60 -z-10" />
+
+  {/* background image */}
+  <div
+    className="absolute inset-0 bg-cover bg-center -z-20"
+    style={{ backgroundImage: "url(/shared-bg.jpg)" }}
+  />
+
+  {/* ⬇️ your existing content goes here ⬇️ */}
+  <div className="relative z-10 text-white">
+    {/* …login / signup form or other content… */}
+  </div>
+
+
+
+       
      
       <div className="w-3xl min bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 flex flex-col justify-between h-[85vh] max-h-[750px]">
         

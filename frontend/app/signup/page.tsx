@@ -33,7 +33,7 @@ const SignUpPage = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('/auth/signup', {
+const response = await fetch('https://veteritech-1.onrender.com/auth/signup', {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -74,10 +74,22 @@ const SignUpPage = () => {
   ];
 
   return (
-    <div
-      className="min-h-screen w-full flex items-center justify-center p-4 bg-cover bg-center"
-      style={{ backgroundImage: 'url(/shared-bg.jpg)' }}
-    >
+   <div className="relative min-h-screen w-full flex items-center justify-center p-4">
+  {/* dark overlay */}
+  <div className="absolute inset-0 bg-black/60 -z-10" />
+
+  {/* background image */}
+  <div
+    className="absolute inset-0 bg-cover bg-center -z-20"
+    style={{ backgroundImage: "url(/shared-bg.jpg)" }}
+  />
+
+  {/* ⬇️ your existing content goes here ⬇️ */}
+  <div className="relative z-10 text-white">
+    {/* …login / signup form or other content… */}
+  </div>
+
+
       <div className="w-full max-w-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 relative">
         {!selectedRole ? (
           <div className="text-center">
