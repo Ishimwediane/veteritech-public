@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import Job from '../models/job';
-import User from '../models/user';
+import Users from '../models/user';
 
 // Create a new job
 export const createJob = async (req: Request, res: Response) => {
@@ -19,7 +19,7 @@ export const createJob = async (req: Request, res: Response) => {
       postedBy: userId,
     });
     // Optionally include user info
-    const user = await User.findByPk(userId, { attributes: ['id', 'name', 'email'] });
+    const user = await Users.findByPk(userId, { attributes: ['id', 'name', 'email'] });
     res.status(201).json({ ...job.toJSON(), postedBy: user, createdAt: job.createdAt });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err });
@@ -36,10 +36,10 @@ export const getAllJobs = async (req: Request, res: Response) => {
     const jobs = await Job.findAll({
       where,
       order: [['createdAt', 'DESC']],
-      include: [{ model: User, attributes: ['id', 'name', 'email'], as: 'user' }],
+      include: [{ model: Users, attributes: ['id', 'name', 'email'], as: 'user' }],
     });
     // Map postedBy to user info
-    const jobsWithUser = jobs.map(job => {
+    const jobsWithUser = jobs.map((job: any) => {
       const jobJson = job.toJSON();
       return {
         ...jobJson,
@@ -70,7 +70,7 @@ export const updateJob = async (req: Request, res: Response) => {
     if (contact) job.contact = contact;
     if (animal) job.animal = animal;
     await job.save();
-    const user = await User.findByPk(userId, { attributes: ['id', 'name', 'email'] });
+    const user = await Users.findByPk(userId, { attributes: ['id', 'name', 'email'] });
     res.json({ ...job.toJSON(), postedBy: user, createdAt: job.createdAt });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err });
