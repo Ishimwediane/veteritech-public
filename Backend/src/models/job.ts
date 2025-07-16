@@ -1,23 +1,27 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import { DataTypes } from 'sequelize';
+import sequelize from '../config/database';
+import User from './user';
 
-export interface IJob extends Document {
-  title: string;
-  description: string;
-  location: string;
-  contact: string;
-  animal: string;
-  postedBy: mongoose.Types.ObjectId;
-  createdAt: Date;
-}
-
-const JobSchema: Schema = new Schema<IJob>({
-  title: { type: String, required: true },
-  description: { type: String, required: true },
-  location: { type: String, required: true },
-  contact: { type: String, required: true },
-  animal: { type: String, required: true },
-  postedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-  createdAt: { type: Date, default: Date.now },
+const Job = sequelize.define('Job', {
+  title: { type: DataTypes.STRING, allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: false },
+  location: { type: DataTypes.STRING, allowNull: false },
+  contact: { type: DataTypes.STRING, allowNull: false },
+  animal: { type: DataTypes.STRING, allowNull: false },
+  postedBy: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: { model: 'Users', key: 'id' },
+  },
+  createdAt: {
+    type: DataTypes.DATE,
+    allowNull: false,
+    defaultValue: DataTypes.NOW,
+  },
+}, {
+  updatedAt: false,
 });
 
-export default mongoose.model<IJob>('Job', JobSchema); 
+Job.belongsTo(User, { foreignKey: 'postedBy', as: 'user' });
+
+export default Job; 

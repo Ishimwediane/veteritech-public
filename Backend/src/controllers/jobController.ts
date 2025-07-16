@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import Job from '../models/job';
+import User from '../models/user';
 
 // Create a new job
 export const createJob = async (req: Request, res: Response) => {
@@ -17,8 +18,9 @@ export const createJob = async (req: Request, res: Response) => {
       animal,
       postedBy: userId,
     });
-    await job.populate('postedBy', 'name email');
-    res.status(201).json(job);
+    // Optionally include user info
+    const user = await User.findByPk(userId, { attributes: ['id', 'name', 'email'] });
+    res.status(201).json({ ...job.toJSON(), postedBy: user, createdAt: job.createdAt });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err });
   }
@@ -28,11 +30,24 @@ export const createJob = async (req: Request, res: Response) => {
 export const getAllJobs = async (req: Request, res: Response) => {
   try {
     const { location, animal } = req.query;
-    const filter: any = {};
-    if (location) filter.location = location;
-    if (animal) filter.animal = animal;
-    const jobs = await Job.find(filter).populate('postedBy', 'name email').sort({ createdAt: -1 });
-    res.json(jobs);
+    const where: any = {};
+    if (location) where.location = location;
+    if (animal) where.animal = animal;
+    const jobs = await Job.findAll({
+      where,
+      order: [['createdAt', 'DESC']],
+      include: [{ model: User, attributes: ['id', 'name', 'email'], as: 'user' }],
+    });
+    // Map postedBy to user info
+    const jobsWithUser = jobs.map(job => {
+      const jobJson = job.toJSON();
+      return {
+        ...jobJson,
+        postedBy: jobJson.user,
+        createdAt: jobJson.createdAt,
+      };
+    });
+    res.json(jobsWithUser);
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err });
   }
@@ -43,9 +58,9 @@ export const updateJob = async (req: Request, res: Response) => {
   try {
     const jobId = req.params.id;
     const userId = req.user?.id;
-    const job = await Job.findById(jobId);
+    const job = await Job.findByPk(jobId);
     if (!job) return res.status(404).json({ message: 'Job not found' });
-    if (job.postedBy.toString() !== userId.toString()) {
+    if (job.postedBy !== userId) {
       return res.status(403).json({ message: 'Forbidden: Not your job' });
     }
     const { title, description, location, contact, animal } = req.body;
@@ -55,8 +70,8 @@ export const updateJob = async (req: Request, res: Response) => {
     if (contact) job.contact = contact;
     if (animal) job.animal = animal;
     await job.save();
-    await job.populate('postedBy', 'name email');
-    res.json(job);
+    const user = await User.findByPk(userId, { attributes: ['id', 'name', 'email'] });
+    res.json({ ...job.toJSON(), postedBy: user, createdAt: job.createdAt });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err });
   }
@@ -67,12 +82,12 @@ export const deleteJob = async (req: Request, res: Response) => {
   try {
     const jobId = req.params.id;
     const userId = req.user?.id;
-    const job = await Job.findById(jobId);
+    const job = await Job.findByPk(jobId);
     if (!job) return res.status(404).json({ message: 'Job not found' });
-    if (job.postedBy.toString() !== userId.toString()) {
+    if (job.postedBy !== userId) {
       return res.status(403).json({ message: 'Forbidden: Not your job' });
     }
-    await job.deleteOne();
+    await job.destroy();
     res.json({ message: 'Job deleted' });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err });
