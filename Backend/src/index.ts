@@ -13,6 +13,7 @@ import statsRoute from './routes/statsRoute';
 import { errorHandler } from './middleware/errorHandler';
 import productRatingRoute from './routes/productRatingRoute';
 import cartRoute from './routes/cartRoute';
+import jobRoute from './routes/jobRoute';
 
 dotenv.config();
 
@@ -72,6 +73,7 @@ app.use('/blog', blogRoutes);
 app.use('/', productClickRoutes);
 app.use('/', productRatingRoute);
 app.use('/', cartRoute);
+app.use('/jobs', jobRoute);
 app.use('/stats', statsRoute);
 
 // ✅ ERROR HANDLER
