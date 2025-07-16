@@ -4,6 +4,16 @@ import Users from '../models/user';
 
 const jobService = new JobService();
 
+function formatJob(job: any) {
+  if (!job) return job;
+  const plain = job.toJSON ? job.toJSON() : job;
+  if (plain.user) {
+    plain.postedBy = plain.user;
+    delete plain.user;
+  }
+  return plain;
+}
+
 export const createJob = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
@@ -22,9 +32,8 @@ export const createJob = async (req: Request, res: Response) => {
       animal,
       postedBy: user.id,
     });
-    // Fetch job with user details
     const jobWithUser = await jobService.getByIdWithUser(job.id);
-    res.status(201).json({ success: true, job: jobWithUser });
+    res.status(201).json({ success: true, job: formatJob(jobWithUser) });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -33,7 +42,7 @@ export const createJob = async (req: Request, res: Response) => {
 export const getAllJobs = async (req: Request, res: Response) => {
   try {
     const jobs = await jobService.getAllWithUser();
-    res.status(200).json({ success: true, jobs });
+    res.status(200).json({ success: true, jobs: jobs.map(formatJob) });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -55,9 +64,8 @@ export const updateJob = async (req: Request, res: Response) => {
     }
     const { title, description, location, contact, animal } = req.body;
     await jobService.update(jobId, { title, description, location, contact, animal });
-    // Fetch updated job with user details
     const updatedJob = await jobService.getByIdWithUser(jobId);
-    res.status(200).json({ success: true, job: updatedJob });
+    res.status(200).json({ success: true, job: formatJob(updatedJob) });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
