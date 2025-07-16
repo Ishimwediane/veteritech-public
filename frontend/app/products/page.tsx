@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, ChangeEvent } from 'react';
 import Sidebar from '@/components/Sidebar';
 import { Menu, PlusCircle } from 'lucide-react';
 
@@ -11,8 +11,8 @@ interface Product {
   category: string;
   fitForAnimal: string;
   price: number;
-  priceRange: string;
-  image: string;
+  priceRange: string;   // stored as "min-max"
+  image: string;        // base‑64 after upload
 }
 
 export default function ProductsPage() {
@@ -22,40 +22,45 @@ export default function ProductsPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  const [newProduct, setNewProduct] = useState<Omit<Product, 'id'>>({
+  /* form state */
+  const [newProduct, setNewProduct] = useState<Omit<Product, 'id' | 'priceRange'>>({
     name: '',
     description: '',
     category: '',
     fitForAnimal: '',
     price: 0,
-    priceRange: '',
     image: '',
   });
+  /* numeric range fields */
+  const [rangeMin, setRangeMin] = useState<number | ''>('');
+  const [rangeMax, setRangeMax] = useState<number | ''>('');
 
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-  // ✅ Fetch existing products
+  /* ─── Fetch products ─── */
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${baseUrl}/product`);
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to load products');
-      }
-
-      setProducts(result.data);
-    } catch (error) {
-      console.error('Fetch products error:', error);
+      const res = await fetch(`${baseUrl}/product`);
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error();
+      setProducts(json.data);
+    } catch {
       setErrorMsg('⚠️ Failed to load products.');
     }
   };
+  useEffect(() => { fetchProducts(); }, []);
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
+  /* ─── Image upload handler ─── */
+  const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () =>
+      setNewProduct({ ...newProduct, image: reader.result as string });
+    reader.readAsDataURL(file);
+  };
 
-  // ✅ Add a new product
+  /* ─── Add product ─── */
   const handleAddProduct = async () => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -64,38 +69,46 @@ export default function ProductsPage() {
       setErrorMsg('Product name and image are required');
       return;
     }
+    if (rangeMin === '' || rangeMax === '') {
+      setErrorMsg('Range Min and Range Max are required');
+      return;
+    }
+    if (+rangeMin > +rangeMax) {
+      setErrorMsg('Range Min cannot be greater than Range Max');
+      return;
+    }
+
+    /* combine into "min-max" string */
+    const productToSend: Omit<Product, 'id'> = {
+      ...newProduct,
+      priceRange: `${rangeMin}-${rangeMax}`,
+    };
 
     try {
       setLoading(true);
-
-      const response = await fetch(`${baseUrl}/product`, {
+      const res = await fetch(`${baseUrl}/product`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newProduct),
+        body: JSON.stringify(productToSend),
       });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Product creation failed');
-      }
-
-      setProducts([...products, result.data]);
-      setSuccessMsg('✅ Product added successfully!');
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error();
+      setProducts([...products, json.data]);
+      setSuccessMsg('✅ Product added!');
+      /* reset form */
       setNewProduct({
         name: '',
         description: '',
         category: '',
         fitForAnimal: '',
         price: 0,
-        priceRange: '',
         image: '',
       });
-
+      setRangeMin('');
+      setRangeMax('');
       setTimeout(() => setSuccessMsg(''), 4000);
-    } catch (error) {
-      console.error('Add product error:', error);
-      setErrorMsg('❌ Could not add product. Try again.');
+    } catch {
+      setErrorMsg('❌ Could not add product.');
     } finally {
       setLoading(false);
     }
@@ -112,34 +125,30 @@ export default function ProductsPage() {
           <Menu className="text-green-800 cursor-pointer md:hidden" />
         </div>
 
-        {/* Add Product Form */}
+        {/* Add Product */}
         <div className="p-6 bg-white rounded-xl shadow m-4">
           <h3 className="text-xl font-semibold mb-4 text-green-800">Add New Product</h3>
 
           <div className="grid md:grid-cols-2 gap-4">
             <input
-              type="text"
               placeholder="Product Name"
               value={newProduct.name}
               onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
               className="p-2 border rounded text-gray-800 placeholder-gray-600"
             />
             <input
-              type="text"
-              placeholder="Image URL"
-              value={newProduct.image}
-              onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
-              className="p-2 border rounded text-gray-800 placeholder-gray-600"
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="p-2 border rounded text-gray-800 file:bg-green-800 file:text-white file:border-0"
             />
             <input
-              type="text"
               placeholder="Category"
               value={newProduct.category}
               onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
               className="p-2 border rounded text-gray-800 placeholder-gray-600"
             />
             <input
-              type="text"
               placeholder="Fit For Animal"
               value={newProduct.fitForAnimal}
               onChange={(e) => setNewProduct({ ...newProduct, fitForAnimal: e.target.value })}
@@ -149,16 +158,28 @@ export default function ProductsPage() {
               type="number"
               placeholder="Price"
               value={newProduct.price}
-              onChange={(e) => setNewProduct({ ...newProduct, price: parseFloat(e.target.value) })}
+              onChange={(e) =>
+                setNewProduct({ ...newProduct, price: parseFloat(e.target.value) || 0 })
+              }
               className="p-2 border rounded text-gray-800 placeholder-gray-600"
             />
-            <input
-              type="text"
-              placeholder="Price Range"
-              value={newProduct.priceRange}
-              onChange={(e) => setNewProduct({ ...newProduct, priceRange: e.target.value })}
-              className="p-2 border rounded text-gray-800 placeholder-gray-600"
-            />
+            {/* Numeric range inputs */}
+            <div className="flex gap-2">
+              <input
+                type="number"
+                placeholder="Range Min"
+                value={rangeMin}
+                onChange={(e) => setRangeMin(e.target.value === '' ? '' : +e.target.value)}
+                className="p-2 border rounded w-full placeholder-gray-600"
+              />
+              <input
+                type="number"
+                placeholder="Range Max"
+                value={rangeMax}
+                onChange={(e) => setRangeMax(e.target.value === '' ? '' : +e.target.value)}
+                className="p-2 border rounded w-full placeholder-gray-600"
+              />
+            </div>
             <textarea
               placeholder="Description"
               value={newProduct.description}
@@ -169,8 +190,8 @@ export default function ProductsPage() {
 
           <button
             onClick={handleAddProduct}
-            className="mt-4 bg-green-800 text-white px-6 py-2 rounded hover:bg-green-700 flex items-center gap-2"
             disabled={loading}
+            className="mt-4 bg-green-800 text-white px-6 py-2 rounded hover:bg-green-700 flex items-center gap-2 disabled:opacity-60"
           >
             <PlusCircle size={18} />
             {loading ? 'Adding...' : 'Add Product'}
@@ -180,7 +201,7 @@ export default function ProductsPage() {
           {successMsg && <p className="mt-4 text-green-700 font-medium">{successMsg}</p>}
         </div>
 
-        {/* Toggle Button */}
+        {/* Toggle view button */}
         <div className="px-6">
           <button
             onClick={() => setShowProducts(!showProducts)}
@@ -190,27 +211,23 @@ export default function ProductsPage() {
           </button>
         </div>
 
-        {/* Product Grid */}
+        {/* Product grid */}
         {showProducts && (
           <div className="px-6 pb-10 grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
-            {products.map((product) => (
+            {products.map((p) => (
               <div
-                key={product.id}
+                key={p.id}
                 className="bg-white rounded-xl shadow-md hover:shadow-xl transition overflow-hidden"
               >
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-full h-48 object-cover"
-                />
+                <img src={p.image} alt={p.name} className="w-full h-48 object-cover" />
                 <div className="p-4">
-                  <h3 className="text-lg font-bold text-green-900">{product.name}</h3>
-                  <p className="text-gray-700 text-sm mt-1">{product.description}</p>
+                  <h3 className="text-lg font-bold text-green-900">{p.name}</h3>
+                  <p className="text-gray-700 text-sm mt-1">{p.description}</p>
                   <div className="mt-3 text-sm text-gray-600 space-y-1">
-                    <p><strong>Category:</strong> {product.category}</p>
-                    <p><strong>Fit For:</strong> {product.fitForAnimal}</p>
-                    <p><strong>Price:</strong> ${product.price.toFixed(2)}</p>
-                    <p><strong>Range:</strong> {product.priceRange}</p>
+                    <p><strong>Category:</strong> {p.category}</p>
+                    <p><strong>Fit For:</strong> {p.fitForAnimal}</p>
+                    <p><strong>Price:</strong> ${p.price.toFixed(2)}</p>
+                    <p><strong>Range:</strong> {p.priceRange}</p>
                   </div>
                 </div>
               </div>
