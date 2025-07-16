@@ -1,4 +1,5 @@
 import Job from '../models/job';
+import Users from '../models/user';
 
 export class JobService {
   async create(data: any) {
@@ -9,8 +10,29 @@ export class JobService {
     return await Job.findAll({ order: [['createdAt', 'DESC']] });
   }
 
+  async getAllWithUser() {
+    return await Job.findAll({
+      order: [['createdAt', 'DESC']],
+      include: [{
+        model: Users,
+        as: 'user',
+        attributes: ['id', 'name', 'email']
+      }]
+    });
+  }
+
   async getById(id: number) {
     return await Job.findByPk(id);
+  }
+
+  async getByIdWithUser(id: number) {
+    return await Job.findByPk(id, {
+      include: [{
+        model: Users,
+        as: 'user',
+        attributes: ['id', 'name', 'email']
+      }]
+    });
   }
 
   async update(id: number, data: any) {

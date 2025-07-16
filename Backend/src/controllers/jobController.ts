@@ -1,11 +1,11 @@
 import { Request, Response } from 'express';
 import { JobService } from '../services/jobService';
+import Users from '../models/user';
 
 const jobService = new JobService();
 
 export const createJob = async (req: Request, res: Response) => {
   try {
-    // Only farmers can post jobs
     const user = (req as any).user;
     if (!user || user.role !== 'farmer') {
       return res.status(403).json({ success: false, message: 'Only farmers can post jobs' });
@@ -22,7 +22,9 @@ export const createJob = async (req: Request, res: Response) => {
       animal,
       postedBy: user.id,
     });
-    res.status(201).json({ success: true, job });
+    // Fetch job with user details
+    const jobWithUser = await jobService.getByIdWithUser(job.id);
+    res.status(201).json({ success: true, job: jobWithUser });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -30,7 +32,7 @@ export const createJob = async (req: Request, res: Response) => {
 
 export const getAllJobs = async (req: Request, res: Response) => {
   try {
-    const jobs = await jobService.getAll();
+    const jobs = await jobService.getAllWithUser();
     res.status(200).json({ success: true, jobs });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -52,7 +54,9 @@ export const updateJob = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: 'You can only update your own jobs' });
     }
     const { title, description, location, contact, animal } = req.body;
-    const updatedJob = await jobService.update(jobId, { title, description, location, contact, animal });
+    await jobService.update(jobId, { title, description, location, contact, animal });
+    // Fetch updated job with user details
+    const updatedJob = await jobService.getByIdWithUser(jobId);
     res.status(200).json({ success: true, job: updatedJob });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
