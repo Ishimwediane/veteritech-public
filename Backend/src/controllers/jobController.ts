@@ -6,7 +6,7 @@ import Users from '../models/user';
 export const createJob = async (req: Request, res: Response) => {
   try {
     const { title, description, location, contact, animal } = req.body;
-    const userId = req.user?.id;
+    const userId = (req as any).user?.id;
     if (!userId) return res.status(401).json({ message: 'Unauthorized' });
     if (!animal) return res.status(400).json({ message: 'Animal is required' });
 
@@ -57,7 +57,7 @@ export const getAllJobs = async (req: Request, res: Response) => {
 export const updateJob = async (req: Request, res: Response) => {
   try {
     const jobId = req.params.id;
-    const userId = req.user?.id;
+    const userId = (req as any).user?.id;
     const job = await Job.findByPk(jobId);
     if (!job) return res.status(404).json({ message: 'Job not found' });
     if (job.postedBy !== userId) {
@@ -81,7 +81,7 @@ export const updateJob = async (req: Request, res: Response) => {
 export const deleteJob = async (req: Request, res: Response) => {
   try {
     const jobId = req.params.id;
-    const userId = req.user?.id;
+    const userId = (req as any).user?.id;
     const job = await Job.findByPk(jobId);
     if (!job) return res.status(404).json({ message: 'Job not found' });
     if (job.postedBy !== userId) {
