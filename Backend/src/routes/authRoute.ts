@@ -3,10 +3,12 @@ import {
   signup,
   login,
   forgotPassword,
-  resetPassword,
+  resetPassword
+} from '../controllers/authController';
+import {
   getProfile,
   updateProfile
-} from '../controllers/authController';
+} from '../controllers/userController';
 import { validate } from '../middleware/validationMiddleware';
 import passport from '../config/passport';
 import jwt from 'jsonwebtoken';
