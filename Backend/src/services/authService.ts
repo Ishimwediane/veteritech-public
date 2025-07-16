@@ -3,7 +3,7 @@ import User from "../models/user";
 import bcrypt from "bcrypt";
 
 export class AuthService {
-  async create(userData: { email: string; password: string; name?: string; role: 'admin' | 'user' |'farmer' |'veterinarian' }): Promise<User> {
+  async create(userData: { email: string; password: string; name?: string; address?:string; role: 'admin' | 'user' |'farmer' |'veterinarian' }): Promise<User> {
     const hashedPassword = await bcrypt.hash(userData.password, 10);
     userData.password = hashedPassword;
 

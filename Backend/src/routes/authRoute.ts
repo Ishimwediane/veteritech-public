@@ -1,21 +1,22 @@
 import express, { Router } from 'express';
-import { 
-  signup, 
-
-  login, 
-  forgotPassword, 
-  resetPassword 
+import {
+  signup,
+  login,
+  forgotPassword,
+  resetPassword,
+  getProfile,
+  updateProfile
 } from '../controllers/authController';
 import { validate } from '../middleware/validationMiddleware';
 import passport from '../config/passport';
 import jwt from 'jsonwebtoken';
-import { 
-  signupSchema, 
-
-  loginSchema, 
-  forgotPasswordSchema, 
-  resetPasswordSchema 
+import {
+  signupSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema
 } from '../schema/authSchema';
+import { authenticated } from '../middleware/authMiddleware';
 
 const router: Router = express.Router();
 
@@ -53,6 +54,9 @@ router.get(
     });
   }
 );
+
+router.get('/profile', authenticated, getProfile);
+router.put('/profile', authenticated, updateProfile);
 
 
 export default router;

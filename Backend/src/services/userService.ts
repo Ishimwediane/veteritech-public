@@ -25,6 +25,7 @@ export class UserService {
   async findByEmail(email: string): Promise<User | null> {
     return await User.findOne({ where: { email } });
   }
+  
 
   async update(id: number, updatedData: Partial<User>): Promise<User | null> {
     const user = await User.findByPk(id);

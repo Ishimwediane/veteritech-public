@@ -22,8 +22,23 @@ export const updateUserSchema = z.object({
     .object({
       name: nameSchema.optional(),
       email: emailSchema.optional(),
-      role: z.enum(["user", "admin"]).optional(),
+      role: z.enum(["user", "admin", "veterinarian", "farmer"]).optional(),
       isActive: z.boolean().optional(),
+      address: z.string().optional(),
+      specialization: z
+        .enum([
+          'Animal Production & Health',
+          'Veterinary Public Health',
+          'Small Animal Medicine',
+          'Large Animal Medicine',
+          'Poultry Health & Production',
+          'Wildlife and Conservation Medicine',
+          'Aquatic Animal Health',
+          'Veterinary Laboratory Diagnostics',
+          'Animal Reproduction and Artificial Insemination',
+        ])
+        .optional(),
+      availability: z.string().optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
       message: "At least one field must be provided for update",

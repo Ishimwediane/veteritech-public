@@ -114,3 +114,45 @@ export const deleteUser = asyncHandler(async (
     message: 'User deleted successfully'
   });
 });
+
+export const getProfile = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  const user = await userService.findById(userId);
+  if (!user) {
+    throw new NotFoundError('User');
+  }
+  res.json({
+    success: true,
+    message: 'Profile retrieved successfully',
+    data: { user }
+  });
+});
+
+export const updateProfile = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  const updateData = req.body;
+  // Optionally, filter allowed fields here
+  const updatedUser = await userService.update(userId, updateData);
+  if (!updatedUser) {
+    throw new NotFoundError('User');
+  }
+  res.json({
+    success: true,
+    message: 'Profile updated successfully',
+    data: { user: updatedUser }
+  });
+});
