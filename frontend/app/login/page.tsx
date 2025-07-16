@@ -13,7 +13,6 @@ const LoginPage = () => {
     const data = Object.fromEntries(formData.entries());
     console.log('Logging in with:', data);
     alert(`Welcome back, ${data.email}!`);
-    router.push('/dashboard'); 
   };
 
   const handleGoogleSignIn = () => {

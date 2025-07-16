@@ -18,7 +18,7 @@ export default function Header() {
           <Link href="/product" className="hover:text-amber-400 transition-colors duration-300">Products</Link>
           <Link href="/blogs" className="hover:text-amber-400 transition-colors duration-300">Blog</Link>
           <Link href="/contact" className="hover:text-amber-400 transition-colors duration-300">Contact</Link>
-           <Link href="../farmer" className="hover:text-amber-400 transition-colors duration-300">Farmer</Link>
+           <Link href="../farmer/dashboard" className="hover:text-amber-400 transition-colors duration-300">Farmer</Link>
 
           {/* Auth Buttons */}
           <div className="ml-8 flex gap-4">

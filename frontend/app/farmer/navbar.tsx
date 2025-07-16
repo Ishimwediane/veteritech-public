@@ -122,14 +122,10 @@ export default function Header() {
           <div className="ml-4 flex gap-3">
             <Link href="/signup">
               <button className="px-4 py-2 border border-amber-400 text-amber-400 rounded-full hover:bg-amber-400 hover:text-[#2d2f16] transition">
-                Sign Up
+                Logout
               </button>
             </Link>
-            <Link href="/login">
-              <button className="px-4 py-2 bg-amber-400 text-[#2d2f16] rounded-full hover:bg-white transition">
-                Login
-              </button>
-            </Link>
+           
           </div>
         </nav>
 

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 
 export default function FarmerHomePage() {
   return (
@@ -15,9 +16,12 @@ export default function FarmerHomePage() {
           <button className="bg-amber-400 text-[#2d2f16] px-6 py-2 rounded-md font-semibold hover:bg-amber-500 transition">
             Explore Products
           </button>
+          <Link href="/farmer/postjob">
           <button className="border border-amber-400 text-amber-400 px-6 py-2 rounded-md font-semibold hover:bg-amber-400 hover:text-[#2d2f16] transition">
             Post a Vet Job
           </button>
+          
+          </Link>
         </div>
       </header>
 
