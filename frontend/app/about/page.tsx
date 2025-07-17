@@ -6,6 +6,7 @@ import Services from "@/components/about/Services";
 import FAQ from "@/components/about/FAQ";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Team from "@/components/about/Team";
 
 const AboutPage = () => {
   return (
@@ -14,6 +15,7 @@ const AboutPage = () => {
       <VisionMission />
       <Services />
       <FAQ />
+      <Team/>
       <Footer />
     </main>
   );

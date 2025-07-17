@@ -21,57 +21,42 @@ const Header = () => {
           >
             About
           </Link>
-          <li>
-            <a
-              href="#product"
-              className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
-            >
-              Product
-            </a>
-          </li>
+          <Link
+            href="/product"
+            className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
+          >
+            Product
+          </Link>
 
-          <li>
-            <a
-              href="#job"
-              className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
-            >
-              Job
-            </a>
-          </li>
-          <li>
-            <a
-              href="#contact"
-              className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
-            >
-              Contact
-            </a>
-          </li>
-          <li>
-            <a
-              href="#blog"
-              className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
-            >
-              Blog
-            </a>
-          </li>
+          <Link
+            href="/job"
+            className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
+          >
+            Job
+          </Link>
+          <Link
+            href="/contact"
+            className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
+          >
+            Contact
+          </Link>
+          <Link
+            href="/blog"
+            className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
+          >
+            Blog
+          </Link>
 
-          <li>
-            <button
-              className="bg-amber-500 text-white border border-transparent px-6 py-2
-             rounded-xl text-lg font-bold hover:bg-black hover:border-white cursor-pointer 
-             transition-colors duration-300"
-            >
+          <Link href="/login">
+            <button className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors">
               Login
             </button>
-          </li>
-          <li>
-            <button
-              className="bg-amber-500 text-white border border-transparent px-6 py-2 
-            rounded-xl text-lg font-bold hover:bg-black cursor-pointer transition-colors duration-300"
-            >
+          </Link>
+          <Link href="/signup">
+            <button className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors">
               SignUp
             </button>
-          </li>
+          </Link>
         </ul>
       </div>
     </div>

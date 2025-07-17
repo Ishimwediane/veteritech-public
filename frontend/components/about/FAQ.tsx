@@ -39,19 +39,17 @@ interface FaqItemProps {
 
 const FaqItem = ({ faq, isOpen, onClick }: FaqItemProps) => {
   return (
-    <div className="bg-green-300 rounded-4xl shadow-md overflow-hidden transition-all duration-300">
+    <div className="bg-green-950 rounded-4xl shadow-md overflow-hidden transition-all duration-300">
       <button
         onClick={onClick}
         className="w-full p-6 flex justify-between items-center text-left"
       >
-        <span className="text-lg font-medium text-gray-800">
-          {faq.question}
-        </span>
+        <span className="text-lg font-medium text-white">{faq.question}</span>
         <motion.span
           animate={{ rotate: isOpen ? 180 : 0 }}
           transition={{ duration: 0.3 }}
         >
-          <FaChevronDown className=" h-5 w-5" />
+          <FaChevronDown className=" h-5 w-5 text-white" />
         </motion.span>
       </button>
 
@@ -64,8 +62,7 @@ const FaqItem = ({ faq, isOpen, onClick }: FaqItemProps) => {
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3, ease: "easeInOut" }}
           >
-            {/* 4. ADD PADDING TO THE ANSWER FOR BETTER SPACING */}
-            <p className="px-6 pb-6 text-gray-800">{faq.answer}</p>
+            <p className="px-6 pb-6 text-white">{faq.answer}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -81,13 +78,12 @@ const FAQ = () => {
   };
 
   return (
-    // Changed background to light gray for better card contrast
     <div className="py-16 bg-gray-50">
       <div className="max-w-4xl mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center text-gray-800 mb-12">
+        <h2 className="text-3xl font-bold text-center text-gray-900 mb-12">
           Frequently Asked Questions
         </h2>
-        {/* The space-y-4 class now creates space between the cards */}
+
         <div className="space-y-4">
           {faqData.map((faq, index) => (
             <FaqItem
