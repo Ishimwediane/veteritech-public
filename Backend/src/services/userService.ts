@@ -26,6 +26,9 @@ export class UserService {
     return await User.findOne({ where: { email } });
   }
   
+  async findAllByRole(role: string): Promise<User[]> {
+    return await User.findAll({ where: { role } });
+  }
 
   async update(id: number, updatedData: Partial<User>): Promise<User | null> {
     const user = await User.findByPk(id);

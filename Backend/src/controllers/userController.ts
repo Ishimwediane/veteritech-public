@@ -156,3 +156,16 @@ export const updateProfile = asyncHandler(async (
     data: { user: updatedUser }
   });
 });
+
+export const getAllVeterinarians = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const veterinarians = await userService.findAllByRole('veterinarian');
+  res.json({
+    success: true,
+    message: 'Veterinarians retrieved successfully',
+    data: { veterinarians }
+  });
+});

@@ -26,6 +26,7 @@ import testimonyRoute from './routes/testimonyRoute';
 import teamRoute from './routes/teamRoute';
 import faqRoute from './routes/faqRoute';
 import livestockRoute from './routes/livestockRoute';
+import vetRatingRoute from './routes/vetRatingRoute';
 
 interface JwtPayload extends DefaultJwtPayload {
   id: number;
@@ -107,6 +108,7 @@ app.use('/testimonies', testimonyRoute);
 app.use('/team', teamRoute);
 app.use('/faqs', faqRoute);
 app.use('/livestock', livestockRoute);
+app.use(vetRatingRoute);
 
 // ✅ ERROR HANDLER
 app.use(errorHandler);
