@@ -60,9 +60,7 @@ const Footer = () => {
                 <a
                   href="#"
                   className="hover:text-white hover:underline underline-offset-4 transition-colors duration-300"
-                >
-                  Blog
-                </a>
+                ></a>
               </li>
 
               <Link

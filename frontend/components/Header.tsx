@@ -40,12 +40,6 @@ const Header = () => {
           >
             Contact
           </Link>
-          <Link
-            href="/blog"
-            className="text-white hover:text-amber-400 transition-colors duration-200 font-medium"
-          >
-            Blog
-          </Link>
 
           <Link href="/login">
             <button className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors">
