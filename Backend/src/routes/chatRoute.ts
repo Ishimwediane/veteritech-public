@@ -1,0 +1,72 @@
+import { Router, Request, Response } from 'express';
+import { authenticated } from '../middleware/authMiddleware';
+import ChatSession from '../models/ChatSession';
+import ChatMessage from '../models/ChatMessage';
+import Users from '../models/user';
+
+const router = Router();
+
+// Get all chat sessions for the authenticated user
+router.get('/sessions', authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  try {
+    const sessions = await ChatSession.findAll({
+      where: user.role === 'farmer' ? { farmerId: user.id } : { veterinarianId: user.id },
+      include: [
+        { model: Users, as: 'farmer', attributes: ['id', 'name', 'email'] },
+        { model: Users, as: 'veterinarian', attributes: ['id', 'name', 'email'] }
+      ]
+    });
+    res.json({ success: true, sessions });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Get all messages in a session
+router.get('/sessions/:sessionId/messages', authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  const sessionId = Number(req.params.sessionId);
+  try {
+    const session = await ChatSession.findByPk(sessionId);
+    if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
+    if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+    const messages = await ChatMessage.findAll({
+      where: { sessionId },
+      order: [['createdAt', 'ASC']],
+      include: [
+        { model: Users, as: 'sender', attributes: ['id', 'name', 'email'] },
+        { model: Users, as: 'receiver', attributes: ['id', 'name', 'email'] }
+      ]
+    });
+    res.json({ success: true, messages });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Mark all messages as read in a session
+router.post('/sessions/:sessionId/markRead', authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  const sessionId = Number(req.params.sessionId);
+  try {
+    const session = await ChatSession.findByPk(sessionId);
+    if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
+    if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+    await ChatMessage.update({ read: true }, { where: { sessionId, receiverId: user.id } });
+    if (user.id === session.farmerId) {
+      await session.update({ farmerUnreadCount: 0 });
+    } else if (user.id === session.veterinarianId) {
+      await session.update({ veterinarianUnreadCount: 0 });
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+export default router; 
