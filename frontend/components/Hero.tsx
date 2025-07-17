@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   FaWhatsapp,
   FaFacebook,
@@ -301,32 +301,61 @@ const ProductCard = ({ image, name }: ProductCardProps) => (
   </motion.div>
 );
 
-const Testimonials = () => (
-  <motion.section
-    className="py-20"
-    variants={sectionVariant}
-    initial="hidden"
-    whileInView="visible"
-    viewport={{ once: true }}
-  >
-    <div className="container mx-auto px-4">
-      <div className="text-center mb-12">
-        <h2 className="text-4xl font-bold">Testimonials</h2>
-        <p className="text-black mt-2">What our clients say about us.</p>
+type Testimony = {
+  id: number;
+  content: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const Testimonials = () => {
+  const [testimonies, setTestimonies] = useState<Testimony[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("https://veteritech.onrender.com/testimonies/testimonies")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.testimonies)) {
+          setTestimonies(data.testimonies);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <motion.section
+      className="py-20"
+      variants={sectionVariant}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true }}
+    >
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl font-bold">Testimonials</h2>
+          <p className="text-black mt-2">What our clients say about us.</p>
+        </div>
+        <div className="grid md:grid-cols-2 gap-8">
+          {loading ? (
+            <p className="col-span-2 text-center">Loading testimonials...</p>
+          ) : testimonies.length === 0 ? (
+            <p className="col-span-2 text-center">No testimonials found.</p>
+          ) : (
+            testimonies.map((t) => (
+              <TestimonialCard
+                key={t.id}
+                text={t.content}
+                author={`- ${t.name}`}
+              />
+            ))
+          )}
+        </div>
       </div>
-      <div className="grid md:grid-cols-2 gap-8">
-        <TestimonialCard
-          text="Veteri-Tech has been a lifesaver for our furry family. The staff is incredibly caring and professional."
-          author="- The Johnson Family"
-        />
-        <TestimonialCard
-          text="I trust Veteri-Tech with all my pets' needs. Their expertise and compassion are unmatched."
-          author="- Jane Doe"
-        />
-      </div>
-    </div>
-  </motion.section>
-);
+    </motion.section>
+  );
+};
 
 type TestimonialCardProps = {
   text: string;

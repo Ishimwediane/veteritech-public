@@ -1,32 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { FaChevronDown } from "react-icons/fa";
 
-const faqData = [
-  {
-    question: "How often should my pet see a vet?",
-    answer:
-      "For most adult pets, we recommend a wellness exam at least once a year. Puppies, kittens, and senior pets may need more frequent visits.",
-  },
-  {
-    question: "What should I do in a pet emergency?",
-    answer:
-      "If your pet is experiencing an emergency, please call us immediately. If it is after hours, contact the nearest 24-hour emergency veterinary hospital.",
-  },
-  {
-    question: "Is pet insurance worth it?",
-    answer:
-      "Pet insurance can be very helpful in managing unexpected costs for accidents and illnesses. We can provide information to help you choose a plan.",
-  },
-  {
-    question: "What vaccinations does my pet need?",
-    answer:
-      "Vaccination needs vary based on your pet's age, lifestyle, and location. We will create a customized vaccination plan during your visit.",
-  },
-];
+type Faq = {
+  id: number;
+  question: string;
+  answer: string;
+  createdAt: string;
+  updatedAt: string;
+};
 
 interface FaqItemProps {
   faq: {
@@ -71,7 +56,20 @@ const FaqItem = ({ faq, isOpen, onClick }: FaqItemProps) => {
 };
 
 const FAQ = () => {
+  const [faqs, setFaqs] = useState<Faq[]>([]);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("https://veteritech.onrender.com/faqs/faqs")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.faqs)) {
+          setFaqs(data.faqs);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleFaqClick = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
@@ -85,14 +83,20 @@ const FAQ = () => {
         </h2>
 
         <div className="space-y-4">
-          {faqData.map((faq, index) => (
-            <FaqItem
-              key={index}
-              faq={faq}
-              isOpen={openFaqIndex === index}
-              onClick={() => handleFaqClick(index)}
-            />
-          ))}
+          {loading ? (
+            <p className="text-center">Loading FAQs...</p>
+          ) : faqs.length === 0 ? (
+            <p className="text-center">No FAQs found.</p>
+          ) : (
+            faqs.map((faq, index) => (
+              <FaqItem
+                key={faq.id}
+                faq={faq}
+                isOpen={openFaqIndex === index}
+                onClick={() => handleFaqClick(index)}
+              />
+            ))
+          )}
         </div>
       </div>
     </div>
