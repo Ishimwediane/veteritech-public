@@ -24,24 +24,24 @@ const blogPosts = [
     description:
       "Learn about the rise of veterinary telemedicine and how it is making domestic animal care more accessible and convenient.",
   },
-    {
-        image: "/veteritech4.jpg",
-        title: "Sustainable Practices in Veterinary Care",
-        description:
-        "Uncover the innovative approaches being adopted by veterinary clinics to reduce their environmental impact and promote sustainability.",
-    },
-    {
-        image: "/veteritech5.jpg",
-        title: "The Role of Robotics in Animal Surgery",
-        description:
-        "Delve into how robotic-assisted surgeries are enhancing precision and outcomes in complex veterinary procedures.",
-    },
-    {
-        image: "/veteritech6.jpg",
-        title: "Advancements in Veterinary Pharmaceuticals",
-        description:
-        "Stay updated on the latest breakthroughs in veterinary medicine that are improving treatment options for various animal species.",
-    },
+  {
+    image: "/veteritech4.jpg",
+    title: "Sustainable Practices in Veterinary Care",
+    description:
+      "Uncover the innovative approaches being adopted by veterinary clinics to reduce their environmental impact and promote sustainability.",
+  },
+  {
+    image: "/veteritech5.jpg",
+    title: "The Role of Robotics in Animal Surgery",
+    description:
+      "Delve into how robotic-assisted surgeries are enhancing precision and outcomes in complex veterinary procedures.",
+  },
+  {
+    image: "/veteritech6.jpg",
+    title: "Advancements in Veterinary Pharmaceuticals",
+    description:
+      "Stay updated on the latest breakthroughs in veterinary medicine that are improving treatment options for various animal species.",
+  },
 ];
 
 const BlogPage = () => {
