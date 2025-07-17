@@ -22,6 +22,8 @@ import ChatMessage from './models/ChatMessage';
 import Users from './models/user';
 import chatRoute from './routes/chatRoute';
 import reportRoute from './routes/reportRoute';
+import testimonyRoute from './routes/testimonyRoute';
+import teamRoute from './routes/teamRoute';
 
 interface JwtPayload extends DefaultJwtPayload {
   id: number;
@@ -99,6 +101,8 @@ app.use('/jobs', jobRoute);
 app.use('/stats', statsRoute);
 app.use('/chat', chatRoute);
 app.use('/reports', reportRoute);
+app.use('/testimonies', testimonyRoute);
+app.use('/team', teamRoute);
 
 // ✅ ERROR HANDLER
 app.use(errorHandler);
