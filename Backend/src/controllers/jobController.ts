@@ -71,6 +71,60 @@ export const updateJob = async (req: Request, res: Response) => {
   }
 };
 
+export const updateJobStatus = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!user || user.role !== 'farmer') {
+      return res.status(403).json({ success: false, message: 'Only farmers can update job status' });
+    }
+    const jobId = Number(req.params.id);
+    const { status } = req.body;
+    if (!['pending', 'completed'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status' });
+    }
+    const job = await jobService.getById(jobId);
+    if (!job) {
+      return res.status(404).json({ success: false, message: 'Job not found' });
+    }
+    if (job.postedBy !== user.id) {
+      return res.status(403).json({ success: false, message: 'You can only update your own jobs' });
+    }
+    await jobService.update(jobId, { status });
+    const updatedJob = await jobService.getByIdWithUser(jobId);
+    res.status(200).json({ success: true, job: formatJob(updatedJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const saveJob = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const jobId = Number(req.params.id);
+    const job = await jobService.getById(jobId);
+    if (!job) {
+      return res.status(404).json({ success: false, message: 'Job not found' });
+    }
+    let savedBy = job.savedBy || [];
+    const alreadySaved = savedBy.includes(user.id);
+    if (req.body.action === 'save') {
+      if (!alreadySaved) savedBy.push(user.id);
+    } else if (req.body.action === 'unsave') {
+      savedBy = savedBy.filter((id: number) => id !== user.id);
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid action' });
+    }
+    await jobService.update(jobId, { savedBy });
+    const updatedJob = await jobService.getByIdWithUser(jobId);
+    res.status(200).json({ success: true, job: formatJob(updatedJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 export const deleteJob = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;

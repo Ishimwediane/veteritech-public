@@ -10,10 +10,12 @@ export interface JobAttributes {
   contact: string;
   animal: string;
   postedBy: number;
+  status?: 'pending' | 'completed';
+  savedBy?: number[];
   createdAt?: Date;
 }
 
-export interface JobCreationAttributes extends Optional<JobAttributes, 'id' | 'createdAt'> {}
+export interface JobCreationAttributes extends Optional<JobAttributes, 'id' | 'createdAt' | 'status' | 'savedBy'> {}
 
 class Job extends Model<JobAttributes, JobCreationAttributes> implements JobAttributes {
   public id!: number;
@@ -23,6 +25,8 @@ class Job extends Model<JobAttributes, JobCreationAttributes> implements JobAttr
   public contact!: string;
   public animal!: string;
   public postedBy!: number;
+  public status!: 'pending' | 'completed';
+  public savedBy!: number[];
   public readonly createdAt!: Date;
 }
 
@@ -38,6 +42,16 @@ Job.init(
       type: DataTypes.INTEGER,
       allowNull: false,
       references: { model: 'Users', key: 'id' },
+    },
+    status: {
+      type: DataTypes.ENUM('pending', 'completed'),
+      allowNull: false,
+      defaultValue: 'pending',
+    },
+    savedBy: {
+      type: DataTypes.ARRAY(DataTypes.INTEGER),
+      allowNull: false,
+      defaultValue: [],
     },
     createdAt: {
       type: DataTypes.DATE,
