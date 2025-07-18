@@ -1,6 +1,69 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 
 const ContactPage = () => {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notification, setNotification] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setNotification(null);
+
+    try {
+      const response = await fetch("https://veteritech.onrender.com/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (response.ok) {
+        setNotification({
+          type: "success",
+          message: "Message sent successfully! We'll get back to you soon.",
+        });
+        // Reset form
+        setFormData({
+          name: "",
+          email: "",
+          subject: "",
+          message: "",
+        });
+      } else {
+        throw new Error("Failed to send message");
+      }
+    } catch (error) {
+      setNotification({
+        type: "error",
+        message: "Failed to send message. Please try again later.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="bg-green-950 min-h-screen">
       <div className="container mx-auto px-4 py-16 lg:py-24">
@@ -13,6 +76,21 @@ const ContactPage = () => {
             forward to hearing from you.
           </p>
         </div>
+
+        {/* Notification */}
+        {notification && (
+          <div className="mb-6 max-w-2xl mx-auto">
+            <div
+              className={`p-4 rounded-lg ${
+                notification.type === "success"
+                  ? "bg-green-100 border border-green-400 text-green-700"
+                  : "bg-red-100 border border-red-400 text-red-700"
+              }`}
+            >
+              {notification.message}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col md:flex-row bg-white rounded-2xl shadow-2xl overflow-hidden">
           <div className="md:w-1/2 p-8 lg:p-12 bg-green-950 text-white  animate-slide-in-left">
@@ -68,7 +146,7 @@ const ContactPage = () => {
                 </svg>
                 <div>
                   <h3 className="text-xl font-semibold">Email Us</h3>
-                  <p className="text- mt-1">contact@yourcompany.com</p>
+                  <p className="text-white mt-1">contact@yourcompany.com</p>
                 </div>
               </div>
 
@@ -109,19 +187,22 @@ const ContactPage = () => {
           </div>
 
           <div className="md:w-1/2 p-8 lg:p-12">
-            <form action="#" method="POST">
+            <form onSubmit={handleSubmit}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="animate-fade-in-1">
                   <label
-                    htmlFor="first-name"
+                    htmlFor="name"
                     className="block text-sm font-medium text-gray-700"
                   >
                     Full Name
                   </label>
                   <input
                     type="text"
-                    name="full-name"
-                    id="full-name"
+                    name="name"
+                    id="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    required
                     autoComplete="given-name"
                     className="mt-1 block w-full px-3 py-3 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-shadow"
                   />
@@ -129,16 +210,19 @@ const ContactPage = () => {
               </div>
               <div className="mt-6 animate-fade-in-3">
                 <label
-                  htmlFor="email"
+                  htmlFor="subject"
                   className="block text-sm font-medium text-gray-700"
                 >
                   Subject
                 </label>
                 <input
                   id="subject"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  name="subject"
+                  type="text"
+                  value={formData.subject}
+                  onChange={handleInputChange}
+                  required
+                  autoComplete="off"
                   className="mt-1 block w-full px-3 py-3 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-900 focus:border-green-900 transition-shadow"
                 />
               </div>
@@ -153,6 +237,9 @@ const ContactPage = () => {
                   id="email"
                   name="email"
                   type="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  required
                   autoComplete="email"
                   className="mt-1 block w-full px-3 py-3 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-900 focus:border-teal-900 transition-shadow"
                 />
@@ -163,7 +250,7 @@ const ContactPage = () => {
               >
                 <label
                   htmlFor="message"
-                  className="block text-sm font-medium text-white"
+                  className="block text-sm font-medium text-gray-700"
                 >
                   Message
                 </label>
@@ -171,15 +258,23 @@ const ContactPage = () => {
                   id="message"
                   name="message"
                   rows={5}
+                  value={formData.message}
+                  onChange={handleInputChange}
+                  required
                   className="mt-1 block w-full px-3 py-3 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-900 focus:border-green-900 transition-shadow"
                 ></textarea>
               </div>
               <div className="mt-8 text-right  animate-fade-in-5">
                 <button
                   type="submit"
-                  className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
+                  disabled={isSubmitting}
+                  className={`px-8 py-3 font-bold rounded-full transition-colors ${
+                    isSubmitting
+                      ? "bg-gray-400 cursor-not-allowed"
+                      : "bg-amber-500 hover:bg-black"
+                  } text-white`}
                 >
-                  Send Message
+                  {isSubmitting ? "Sending..." : "Send Message"}
                 </button>
               </div>
             </form>

@@ -1,27 +1,29 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 
-const teamData = [
-  {
-    name: "Dr. Emily Carter",
-    title: "Lead Veterinarian",
-    photo: "/image1.jpg",
-  },
-  {
-    name: "Michael Rodriguez",
-    title: "Veterinary Technician",
-    photo: "/image2.jpg",
-  },
-  {
-    name: "Jessica Chen",
-    title: "Practice Manager",
-    photo: "/image3.jpg",
-  },
-];
+interface TeamMember {
+  name: string;
+  title: string;
+  photo: string;
+}
 
 const Team = () => {
+  const [teamData, setTeamData] = useState<TeamMember[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("https://veteritech.onrender.com/team/team")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.members)) {
+          setTeamData(data.members);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -36,6 +38,26 @@ const Team = () => {
     hidden: { opacity: 0, y: 50 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
   };
+
+  if (loading) {
+    return (
+      <div className="py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 text-center">
+          <p>Loading team members...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (teamData.length === 0) {
+    return (
+      <div className="py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 text-center">
+          <p>No team members found. Please check your backend data.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="py-16 bg-white">
