@@ -39,11 +39,11 @@ export const VeterinarianNavbar = () => {
           <div className="flex items-center">
              <span className="text-sm text-green-100 mr-4">Welcome, {user?.name}</span>
              <button onClick={logout} className="px-3 py-2 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition-colors">
-                Logout
-             </button>
+                    Logout
+                  </button>
+                </div>
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
   );
 };

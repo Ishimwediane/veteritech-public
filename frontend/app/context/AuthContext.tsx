@@ -78,9 +78,6 @@ const AuthLogic = ({ children }: { children: ReactNode }) => {
       case 'admin':
         router.push('/adminDashboard/admin');
         break;
-      default:
-        router.push('/products');
-        break;
     }
   };
 

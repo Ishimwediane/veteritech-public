@@ -83,7 +83,7 @@ export default function Header() {
           </div>
 
           {/* static links */}
-          <Link href="/product" className="hover:text-amber-400 transition-colors">Products</Link>
+          <Link href="/farmer/products" className="hover:text-amber-400 transition-colors">Products</Link>
           <Link href="/blogs"   className="hover:text-amber-400 transition-colors">Reports</Link>
           <Link href="/contact" className="hover:text-amber-400 transition-colors">Messages</Link>
           <Link href="/farmer"  className="hover:text-amber-400 transition-colors">My farming</Link>

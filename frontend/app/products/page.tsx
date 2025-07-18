@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, ChangeEvent } from 'react';
-import Sidebar from '@/components/Sidebar';
+import Sidebar from '../components/Sidebar';
 import { Menu, PlusCircle } from 'lucide-react';
 
 interface Product {

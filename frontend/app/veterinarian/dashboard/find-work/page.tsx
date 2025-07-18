@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import ChatModal from '@/app/components/ChatModal';
+import { useAuth } from '@/app/context/AuthContext';
 
 interface PostedBy {
   id: number;
@@ -75,6 +77,10 @@ interface JobsApiResponse {
 
     return matchesLocation && matchesAnimal;
   });
+
+  const { user: currentUser } = useAuth();
+  const [showChatModal, setShowChatModal] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 p-6 bg-gray-50 min-h-screen">
@@ -151,12 +157,25 @@ interface JobsApiResponse {
               <p className="text-sm text-gray-400 italic text-right">
                 Posted on: {new Date(job.createdAt).toLocaleDateString()}
               </p>
-              <button className="mt-3 px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800">
+              <button
+                className="mt-3 px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800"
+                onClick={() => {
+                  setSelectedJob(job);
+                  setShowChatModal(true);
+                }}
+              >
                 Apply
               </button>
             </div>
           ))}
       </main>
+      {showChatModal && selectedJob && currentUser && (
+        <ChatModal
+          farmer={selectedJob.postedBy}
+          veterinarian={currentUser}
+          onClose={() => setShowChatModal(false)}
+        />
+      )}
     </div>
   );
 };
