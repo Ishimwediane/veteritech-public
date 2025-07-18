@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FiSearch, FiMessageCircle } from 'react-icons/fi';
 import Link from 'next/link';
 import { io, Socket } from 'socket.io-client';
+import { getSocket, disconnectSocket } from '@/utils/socket';
 
 interface User {
   id: number;
@@ -40,10 +41,11 @@ const MessagesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const [token, setToken] = useState<string | null>(null);
 
   // Fetch chat sessions
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
+    setToken(localStorage.getItem('authToken'));
     setLoading(true);
     fetch('https://veteritech.onrender.com/chat/sessions', {
       headers: { Authorization: `Bearer ${token}` },
@@ -53,7 +55,7 @@ const MessagesPage: React.FC = () => {
         setConversations(data.sessions || []);
         setLoading(false);
       });
-  }, []);
+  }, [token]);
 
   // Fetch messages for active chat
   useEffect(() => {
@@ -70,34 +72,47 @@ const MessagesPage: React.FC = () => {
       });
   }, [activeChatId]);
 
+  // Socket connection and message receiving
   useEffect(() => {
-    if (!socketRef.current) return;
-    const socket = socketRef.current;
+    if (!token || !activeChatId) return;
+    const socket = getSocket(token);
     socket.on('chatMessage', (msg) => {
       setMessages(prev => [...prev, msg]);
     });
+    // Join the chat room
+    socket.emit('joinChat', {
+      farmerId: conversations.find((c) => c.id === activeChatId)?.farmer.id,
+      veterinarianId: conversations.find((c) => c.id === activeChatId)?.veterinarian.id,
+    });
     return () => {
       socket.off('chatMessage');
+      disconnectSocket();
     };
-  }, [activeChatId]);
+  }, [token, activeChatId, conversations]);
+
+  // Mark messages as read when chat is opened
+  useEffect(() => {
+    if (!token || !activeChatId) return;
+    fetch(`https://veteritech.onrender.com/chat/sessions/${activeChatId}/markRead`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, [token, activeChatId]);
 
   const handleSendMessage = () => {
-    if (!newMessage.trim() || !activeChatId) return;
-    // Optimistically add message
+    if (!newMessage.trim() || !activeChatId || !token) return;
     setMessages(prev => [
       ...prev,
       {
         id: Date.now(),
-        senderId: -1, // current farmer (could use real id if available)
-        receiverId: -1, // will be set by backend
+        senderId: -1,
+        receiverId: -1,
         content: newMessage,
         createdAt: new Date().toISOString(),
       },
     ]);
-    // Emit via socket
-    if (socketRef.current) {
-      socketRef.current.emit('chatMessage', { sessionId: activeChatId, content: newMessage });
-    }
+    const socket = getSocket(token);
+    socket.emit('chatMessage', { sessionId: activeChatId, content: newMessage });
     setNewMessage('');
   };
 
