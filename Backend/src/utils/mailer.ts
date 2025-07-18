@@ -78,10 +78,10 @@ export const sendEmail = async ({ name, email, subject, message }: SendEmailPara
 
     // Prepare mail options
     const mailOptions: nodemailer.SendMailOptions = {
-      from: `"Portfolio Contact Form" <${process.env.EMAIL_USER}>`,
+      from: `"Veteritech Contact Form" <${process.env.EMAIL_USER}>`,
       to: process.env.EMAIL_USER, // Send to yourself
       replyTo: email,
-      subject: `Portfolio Contact: ${subject}`,
+      subject: `Veteritech Contact: ${subject}`,
       html: createEmailTemplate({ name, email, subject, message }),
       text: `
 New Contact Form Submission

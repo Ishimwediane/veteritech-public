@@ -134,7 +134,7 @@ io.on('connection', (socket: Socket) => {
   if (!user) return;
 
   // Online status update
-  socket.on('joinChat', async ({ farmerId, veterinarianId }: { farmerId: number; veterinarianId: number }) => {
+  socket.on('joinChat', async ({ farmerId, veterinarianId }: { farmerId: number; veterinarianId: number }, callback?: (data: any) => void) => {
     // Find or create chat session
     let session = await ChatSession.findOne({ where: { farmerId, veterinarianId } });
     if (!session) {
@@ -150,6 +150,10 @@ io.on('connection', (socket: Socket) => {
       await session.update({ veterinarianOnline: true });
     }
     io.to(room).emit('userOnline', { farmerOnline: session.farmerOnline, veterinarianOnline: session.veterinarianOnline });
+    // Send sessionId back to frontend
+    if (typeof callback === 'function') {
+      callback({ sessionId: session.id });
+    }
   });
 
   // Handle sending messages
