@@ -3,6 +3,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart, CartItem } from './CartContext';
+import { jwtDecode } from 'jwt-decode';
 
 export interface User {
   id: number;
@@ -21,6 +22,16 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Utility to extract role from token (for future use)
+export function getRoleFromToken(token: string): string | null {
+  try {
+    const decoded: any = jwtDecode(token);
+    return decoded.role || null;
+  } catch {
+    return null;
+  }
+}
 
 const AuthLogic = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -58,9 +69,18 @@ const AuthLogic = ({ children }: { children: ReactNode }) => {
     setUser(userData);
 
     switch (userData.role) {
-      case 'farmer': router.push('/farmer/dashboard'); break;
-      case 'veterinarian': router.push('/veterinarian/dashboard'); break;
-      default: router.push('/products'); break;
+      case 'farmer':
+        router.push('/farmer/dashboard');
+        break;
+      case 'veterinarian':
+        router.push('/veterinarian/dashboard');
+        break;
+      case 'admin':
+        router.push('/adminDashboard/admin');
+        break;
+      default:
+        router.push('/products');
+        break;
     }
   };
 

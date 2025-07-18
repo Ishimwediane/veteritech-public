@@ -6,35 +6,44 @@ import { FaStethoscope } from 'react-icons/fa';
 
 export const VeterinarianNavbar = () => {
   const { user, logout } = useAuth();
-
   return (
-    <header className="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex-shrink-0">
-            <Link href="/veterinarian/dashboard" className="flex items-center gap-3 text-2xl font-bold">
+    <nav className="shadow-lg" style={{ backgroundColor: '#032E15' }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          <div className="flex items-center">
+            <Link href="/veterinarian/dashboard" className="flex items-center text-white font-bold text-xl gap-2">
               <FaStethoscope />
               <span>Veterinarian Portal</span>
             </Link>
-          </div>
-
-          <div className="hidden md:block">
-            <div className="ml-4 flex items-center md:ml-6">
-              {user && (
-                <div className="flex items-center gap-4">
-                  <span className="font-medium">Welcome, {user.name}!</span>
-                  <button
-                    onClick={logout}
-                    className="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-red-700 transition-colors"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
+            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
+              <Link href="/veterinarian/dashboard/find-work" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
+                Find Work
+              </Link>
+              <Link href="/veterinarian/dashboard/messages" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
+                Messages
+              </Link>
+              <Link href="/veterinarian/dashboard/saved-jobs" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
+                Saved Jobs
+              </Link>
+              <Link href="/veterinarian/dashboard/reports" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
+                Reports
+              </Link>
+              <Link href="/veterinarian/dashboard/notifications" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
+                Notifications
+              </Link>
+              <Link href="/veterinarian/dashboard/calendar" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
+                Calendar
+              </Link>
             </div>
           </div>
+          <div className="flex items-center">
+             <span className="text-sm text-green-100 mr-4">Welcome, {user?.name}</span>
+             <button onClick={logout} className="px-3 py-2 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition-colors">
+                Logout
+             </button>
+          </div>
         </div>
-      </nav>
-    </header>
+      </div>
+    </nav>
   );
 };

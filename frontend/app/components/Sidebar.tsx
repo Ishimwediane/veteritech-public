@@ -11,18 +11,21 @@ import {
   PackageCheck,
   FileText,
 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 
 const menuItems = [
   { icon: <LayoutDashboard />, label: 'Dashboard', href: '/' },
-  { icon: <Users />, label: 'Users', href: '/users' },
+  { icon: <Users />, label: 'Users', href: '../../adminDashboard/users' },
   { icon: <BarChart />, label: 'Reports', href: '/reports' },
-  { icon: <PackageCheck />, label: 'Products', href: '/products' },
-  // { icon: <FileText />, label: 'Blogs', href: '/blogs' },
-  { icon: <Settings />, label: 'Settings', href: '/settings' },
+  { icon: <PackageCheck />, label: 'products', href: '../../adminDashboard/products' },
+
 ];
 
 export default function Sidebar() {
   const [expanded, setExpanded] = useState(true);
+  const pathname = usePathname();
+  // Only hide header/footer for admin dashboard route
+  const isAdminDashboard = pathname.startsWith('/adminDashboard/admin');
 
   return (
     <div

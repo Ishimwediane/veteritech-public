@@ -1,11 +1,10 @@
 import { ReactNode } from 'react';
-import Header from './components/Header'; 
-import Footer from './components/Footer'; 
 import { AuthProvider } from './context/AuthContext'; 
 import { CartProvider } from './context/CartContext';
 import { ProductProvider } from './context/ProductContext';
 import './globals.css';
 import { Inter } from 'next/font/google'; 
+import AppShell from './components/AppShell';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -18,19 +17,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className={inter.className}>
-       
-        {/* ✅ CartProvider MUST be the outer provider */}
         <CartProvider>
-          {/* ✅ AuthProvider goes inside, so it can access the cart context */}
           <AuthProvider>
             <ProductProvider>
-              <Header />
-              <main>{children}</main> 
-              <Footer />
+              <AppShell>{children}</AppShell>
             </ProductProvider>
           </AuthProvider>
         </CartProvider>
-        
       </body>
     </html>
   );
