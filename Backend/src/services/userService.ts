@@ -47,4 +47,8 @@ export class UserService {
     const deletedCount = await User.destroy({ where: { id } });
     return deletedCount > 0;
   }
+
+  async create(userData: any): Promise<User> {
+    return await User.create(userData);
+  }
 }

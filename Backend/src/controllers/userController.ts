@@ -5,10 +5,12 @@ import {
   UpdateUserInput, 
   GetUserByIdInput, 
   SearchUsersInput, 
-  DeleteUserInput 
+  DeleteUserInput,
+  CreateUserByAdminInput 
 } from '../schema/userSchema';
 import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 import { NotFoundError, ConflictError } from '../utils/error';
+import bcrypt from 'bcrypt';
 
 const userService = new UserService();
 
@@ -167,5 +169,47 @@ export const getAllVeterinarians = asyncHandler(async (
     success: true,
     message: 'Veterinarians retrieved successfully',
     data: { veterinarians }
+  });
+});
+
+export const createUserByAdmin = asyncHandler(async (
+  req: AuthenticatedRequest & CreateUserByAdminInput,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const { name, email, password, role, address, specialization, availability } = req.body;
+
+  // Check if user already exists
+  const existingUser = await userService.findByEmail(email);
+  if (existingUser) {
+    throw new ConflictError('User with this email already exists');
+  }
+
+  // Hash password
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  // Only include specialization and availability if role is veterinarian
+  let userData: any = { name, email, password: hashedPassword, role, address };
+  if (role === 'veterinarian') {
+    userData.specialization = specialization;
+    userData.availability = availability;
+  }
+
+  const newUser = await userService.create(userData);
+
+  res.status(201).json({
+    success: true,
+    message: 'User created successfully by admin.',
+    data: {
+      user: {
+        id: newUser.id,
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role,
+        address: newUser.address,
+        specialization: newUser.specialization,
+        availability: newUser.availability,
+      }
+    }
   });
 });

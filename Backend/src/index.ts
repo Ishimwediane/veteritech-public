@@ -135,7 +135,7 @@ io.on('connection', (socket: Socket) => {
 
   // Online status update
   socket.on('joinChat', async ({ farmerId, veterinarianId }: { farmerId: number; veterinarianId: number }, callback?: (data: any) => void) => {
-    // Find or create chat session
+    
     let session = await ChatSession.findOne({ where: { farmerId, veterinarianId } });
     if (!session) {
       session = await ChatSession.create({ farmerId, veterinarianId });

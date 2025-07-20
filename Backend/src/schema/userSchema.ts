@@ -12,8 +12,30 @@ export const createUserSchema = z.object({
     name: nameSchema,
     email: emailSchema,
     password: passwordSchema,
-    role: z.enum(["user", "admin"]).default("user"),
-  }),
+    role: z.enum(["user", "admin", "veterinarian", "farmer"]).default("user"),
+    address: z.string().optional(),
+    specialization: z
+      .enum([
+        'Animal Production & Health',
+        'Veterinary Public Health',
+        'Small Animal Medicine',
+        'Large Animal Medicine',
+        'Poultry Health & Production',
+        'Wildlife and Conservation Medicine',
+        'Aquatic Animal Health',
+        'Veterinary Laboratory Diagnostics',
+        'Animal Reproduction and Artificial Insemination',
+      ])
+      .optional(),
+    availability: z.string().optional(),
+  }).refine(
+    (data) =>
+      data.role !== 'veterinarian' || (data.specialization && data.specialization.length > 0),
+    {
+      message: 'Specialization is required for veterinarians',
+      path: ['specialization'],
+    }
+  ),
 });
 
 export const updateUserSchema = z.object({
@@ -54,7 +76,7 @@ export const searchUsersSchema = z.object({
     .object({
       name: z.string().min(1, "Search term is required").optional(),
       email: z.string().email().optional(),
-      role: z.enum(["user", "admin"]).optional(),
+      role: z.enum(["user", "admin", "veterinarian", "farmer"]).optional(),
       isActive: z.boolean().optional(),
       isVerified: z.boolean().optional(),
     })
@@ -68,6 +90,7 @@ export const deleteUserSchema = z.object({
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type CreateUserByAdminInput = z.infer<typeof createUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 export type GetUserByIdInput = z.infer<typeof getUserByIdSchema>;
 export type SearchUsersInput = z.infer<typeof searchUsersSchema>;

@@ -6,7 +6,7 @@ export const signupSchema = z.object({
     name: nameSchema,
     email: emailSchema,
     password: passwordSchema,
-    role: z.enum(['user', 'admin','veterinarian' ,'farmer']).default('user'),
+    role: z.enum(['user', 'admin', 'veterinarian', 'farmer']).default('user'),
     address: z.string().optional(),
     specialization: z
       .enum([
