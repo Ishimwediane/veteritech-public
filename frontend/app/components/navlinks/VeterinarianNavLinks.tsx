@@ -25,8 +25,8 @@ export const VeterinarianNavLinks: React.FC<NavLinksProps> = ({ activePath }) =>
     { href: '/veterinarian/dashboard/saved-jobs', label: 'Saved Jobs' },
     { href: '/product', label: 'Products' },
     { href: '/veterinarian/dashboard/reports', label: 'Reports' },
-    { href: '/veterinarian/dashboard/notifications', label: 'Notifications' },
-    { href: '/veterinarian/dashboard/calendar', label: 'Calendar' },
+    // { href: '/veterinarian/dashboard/notifications', label: 'Notifications' },
+    // { href: '/veterinarian/dashboard/calendar', label: 'Calendar' },
   ];
 
   return (
