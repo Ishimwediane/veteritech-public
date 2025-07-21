@@ -28,7 +28,7 @@ interface User {
 
 const tabs = [
   { name: 'Best Matches' },
-  { name: 'Most Recent' },
+  // { name: 'Most Recent' },
   { name: 'Saved Jobs' },
 ];
 
