@@ -14,14 +14,10 @@ import {
 const ProfilePage: React.FC = () => {
   const { user, logout } = useAuth();
   
-  // State to hold the image preview URL
-  // We'll initialize it with the user's existing photoUrl or null
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  // Ref to access the hidden file input element
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Set initial image preview when user data is available
   useEffect(() => {
     if (user?.photoUrl) {
       setImagePreview(user.photoUrl);
@@ -36,29 +32,21 @@ const ProfilePage: React.FC = () => {
     );
   }
 
-  // Handle file selection from the input
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // Create a temporary URL for the selected image to show a preview
       const previewUrl = URL.createObjectURL(file);
       setImagePreview(previewUrl);
 
-      // Here you would typically upload the file to your server
-      // For this example, we'll just log it.
       console.log('Selected file:', file);
-      // handleUpload(file); 
     }
   };
 
-  // Trigger the hidden file input when the upload button is clicked
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
 
-  // Placeholder for actual upload logic
   const handleUpload = async (file: File) => {
-    // const formData = new FormData();
     // formData.append('profileImage', file);
     //
     // try {
@@ -83,15 +71,13 @@ const ProfilePage: React.FC = () => {
     <div className="min-h-screen bg-gray-100">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          {/* === Profile Header === */}
           <div className="bg-white rounded-lg shadow-md overflow-hidden">
-            <div className="h-32 bg-green-700"></div> {/* Header Banner */}
+            <div className="h-32 bg-green-950"></div> 
             <div className="p-6 relative">
-              {/* Profile Picture */}
               <div className="absolute -mt-20">
                 <div className="relative group w-32 h-32">
                   <img
-                    className="w-full h-full rounded-full border-4 border-white shadow-lg object-cover"
+                    className="w-full h-full rounded-full border-4 bg-green-950 border-white shadow-lg object-cover"
                     src={imagePreview || `https://ui-avatars.com/api/?name=${user.name}&background=0D8ABC&color=fff&size=128`}
                     alt="Profile"
                   />
@@ -112,7 +98,6 @@ const ProfilePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* User Info & Actions */}
               <div className="flex justify-between items-start pt-16">
                 <div>
                   <h1 className="text-3xl font-bold text-gray-800">{user.name}</h1>
@@ -121,7 +106,7 @@ const ProfilePage: React.FC = () => {
                 <div className="flex gap-2">
                   <a
                     href="/veterinarian/dashboard/profile/edit"
-                    className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg font-semibold transition-colors shadow"
+                    className="flex items-center gap-2 bg-green-950 hover:bg-green-950 text-white px-4 py-2 rounded-lg font-semibold transition-colors shadow"
                   >
                     <MdEdit />
                     Edit Profile
@@ -138,7 +123,6 @@ const ProfilePage: React.FC = () => {
             </div>
           </div>
 
-          {/* === Profile Details === */}
           <div className="mt-8 bg-white rounded-lg shadow-md p-6">
             <h2 className="text-xl font-bold text-gray-800 mb-4 border-b pb-2">
               Profile Information
