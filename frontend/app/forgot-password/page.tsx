@@ -2,97 +2,83 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircleIcon, EnvelopeIcon } from '@heroicons/react/24/solid';
+import axios from 'axios';
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!email) {
-      alert('Please enter your email address.');
-      return;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+    setError('');
+
+    try {
+      // This calls your existing 'forgotPassword' backend endpoint
+      const response = await axios.post('https://veteritech.onrender.com/auth/forgot-password', { email });
+
+      setMessage(response.data.message || 'Password reset link sent successfully.');
+      
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'An error occurred. Please try again.');
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-    console.log('Password reset requested for:', email);
-
-    setIsSubmitted(true);
   };
 
   return (
-    <div
-      className="min-h-screen w-full flex items-center justify-center p-4 bg-cover bg-center"
-      style={{ backgroundImage: 'url(/shared-bg.jpg)' }}
-    >
-      <div className="w-full max-w-md bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8">
-        
-        {!isSubmitted ? (
-          <div className='w-full'>
-            <div className="text-center">
-              <EnvelopeIcon className="mx-auto h-12 w-12 text-brand-green" />
-              <h1 className="mt-4 text-3xl font-bold text-gray-800">
-                Forgot Password?
-              </h1>
-              <p className="mt-2 text-gray-600">
-                No problem! Enter your email below and we'll send you a link to reset it.
-              </p>
+    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-xl shadow-lg">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-gray-900">Forgot Your Password?</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            No problem. Enter your email below and we'll send you a link to reset it.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {message && <p className="text-sm text-green-600 text-center font-medium bg-green-50 p-3 rounded-md">{message}</p>}
+          {error && <p className="text-sm text-red-600 text-center font-medium bg-red-100 p-3 rounded-md">{error}</p>}
+          
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              Email address
+            </label>
+            <div className="mt-1">
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-700 focus:border-green-700"
+              />
             </div>
-
-            <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-              <div>
-                <label htmlFor="email" className="text-sm font-medium text-gray-700">
-                  Email Address
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="w-full px-3 py-3 mt-1 bg-white/70 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green"
-                  placeholder="you@example.com"
-                />
-              </div>
-
-              <button
-  type="submit"
-  className="w-full py-3 font-bold text-white bg-green-800 rounded-md hover:bg-green-800 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600"
->
-  Send Reset Link
-</button>
-
-            </form>
-
-            <p className="mt-8 text-xl text-center text-gray-600">
-              Remember your password?{' '}
-              <Link href="/login" className="font-medium  text-brand-green  hover:underline">
-                Log In
-              </Link>
-            </p>
           </div>
-        ) : (
-          <div className="text-center">
-            <CheckCircleIcon className="mx-auto h-16 w-16 text-green-500" />
-            <h1 className="mt-4 text-3xl font-bold text-gray-800">
-              Check Your Inbox!
-            </h1>
-            <p className="mt-4 text-gray-600">
-              We've sent a password reset link to{' '}
-              <strong className="text-gray-800">{email}</strong>.
-            </p>
-            <p className="mt-2 text-sm text-gray-500">
-              If you don't see it, please check your spam folder.
-            </p>
-
-            <Link
-              href="/login"
-              className="mt-8 inline-block w-full py-3 font-bold text-white bg-brand-green rounded-md hover:bg-green-800 transition-colors"
+          
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-700 hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-700 disabled:opacity-50"
             >
-              Back to Log In
-            </Link>
+              {loading ? 'Sending Link...' : 'Send Reset Link'}
+            </button>
           </div>
-        )}
+        </form>
+
+        <p className="text-sm text-center text-gray-600">
+          Remembered your password?{' '}
+          <Link href="/auth/login" className="font-medium text-green-700 hover:text-green-600">
+            Log in
+          </Link>
+        </p>
       </div>
     </div>
   );

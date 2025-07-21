@@ -8,6 +8,18 @@ import { useRouter } from 'next/navigation';
 
 type Role = 'veterinarian' | 'farmer' | 'user';
 
+const specializations = [
+  "Animal Production & Health",
+  "Veterinary Public Health",
+  "Small Animal Medicine",
+  "Large Animal Medicine",
+  "Poultry Health & Production",
+  "Wildlife and Conservation Medicine",
+  "Aquatic Animal Health",
+  "Veterinary Laboratory Diagnostics",
+  "Animal Reproduction and Artificial Insemination"
+];
+
 const SignUpPage = () => {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,11 +49,13 @@ const SignUpPage = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: data.name, 
+          name: data.name,
           email: data.email,
           password: data.password,
-          confirmPassword: data.confirmPassword,
-          role: selectedRole, 
+          role: selectedRole,
+          address: data.address,
+          specialization: selectedRole === 'veterinarian' ? data.specialization : undefined,
+          availability: selectedRole === 'veterinarian' ? data.availability : undefined,
         }),
       });
 
@@ -51,8 +65,8 @@ const SignUpPage = () => {
         setError(result.message || "Failed to register. Please try again.");
         return;
       }
-      
-      alert(`Account created successfully! Welcome, ${result.user?.name || data.name}. You will now be redirected to the login page.`);
+
+      alert(`Account created successfully! Welcome, ${result.data.user?.name || data.name}. You will now be redirected to the login page.`);
       router.push("/login");
 
     } catch (err) {
@@ -105,24 +119,54 @@ const SignUpPage = () => {
             <form className="mt-8 space-y-4" onSubmit={handleSignUp}>
               <div>
                 <label htmlFor="name" className="text-sm font-medium text-gray-700">Full Name</label>
-                <input id="name" name="name" type="text" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Your full name"/>
+                <input id="name" name="name" type="text" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Your full name" />
               </div>
               <div>
                 <label htmlFor="email" className="text-sm font-medium text-gray-700">Email address</label>
-                <input id="email" name="email" type="email" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="you@example.com"/>
+                <input id="email" name="email" type="email" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="you@example.com" />
               </div>
               <div>
                 <label htmlFor="password" className="text-sm font-medium text-gray-700">Password</label>
-                <input id="password" name="password" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Minimum 6 characters"/>
+                <input id="password" name="password" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Minimum 6 characters" />
               </div>
               <div>
                 <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">Confirm Password</label>
-                <input id="confirmPassword" name="confirmPassword" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Repeat your password"/>
+                <input id="confirmPassword" name="confirmPassword" type="password" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Repeat your password" />
               </div>
+              <div>
+                <label htmlFor="address" className="text-sm font-medium text-gray-700">Address</label>
+                <input id="address" name="address" type="text" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="Your address" />
+              </div>
+
+              {/* Conditional fields for veterinarians */}
+              {selectedRole === 'veterinarian' && (
+                <>
+                  <div>
+                    <label htmlFor="specialization" className="text-sm font-medium text-gray-700">Specialization</label>
+                    <select
+                      id="specialization"
+                      name="specialization"
+                      required
+                      className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green"
+                      defaultValue=""
+                    >
+                      <option value="" disabled>Select specialization</option>
+                      {specializations.map((spec) => (
+                        <option key={spec} value={spec}>{spec}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="availability" className="text-sm font-medium text-gray-700">Availability</label>
+                    <input id="availability" name="availability" type="text" required className="w-full px-3 py-2 mt-1 bg-white/70 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-green" placeholder="e.g., Mon-Fri 9am-5pm" />
+                  </div>
+                </>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full px-4 py-3 font-bold text-white rounded-md  bg-green-800 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 ${loading ? 'bg-green-400 cursor-not-allowed' : 'bg-brand-green hover:bg-green-800'}`}
+                className={`w-full px-4 py-3 bg-green-900 font-bold text-white rounded-md transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 ${loading ? 'bg-green-900 cursor-not-allowed' : 'bg-brand-green hover:bg-green-800'}`}
               >
                 {loading ? 'Creating Account...' : 'Create Account'}
               </button>
@@ -135,7 +179,7 @@ const SignUpPage = () => {
               <div className="w-full border-t border-gray-400"></div>
               <span className="absolute px-3 text-sm text-gray-500 bg-white/80 backdrop-blur-sm rounded-full">OR</span>
             </div>
-            
+
             <div className="flex justify-center">
               <button onClick={handleGoogleSignIn} type="button" className="flex items-center w-full sm:w-auto justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100 shadow-sm">
                 <FcGoogle size={24} />
@@ -144,7 +188,7 @@ const SignUpPage = () => {
             </div>
           </div>
         )}
-        <p className="mt-8 text-center  ttext-base text-gray-600">
+        <p className="mt-8 text-center text-base text-gray-600">
           Already have an account?{' '}
           <Link href="/login" className="font-medium text-green-800 hover:underline">
             Log In

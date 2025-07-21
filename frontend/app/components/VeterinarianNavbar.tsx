@@ -2,48 +2,90 @@
 
 import Link from 'next/link';
 import { useAuth } from '../context/AuthContext';
-import { FaStethoscope } from 'react-icons/fa';
+import { FaStethoscope, FaUserCircle } from 'react-icons/fa';
+import { useState } from 'react';
 
 export const VeterinarianNavbar = () => {
   const { user, logout } = useAuth();
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  const toggleDropdown = () => {
+    setShowDropdown(!showDropdown);
+  };
+
   return (
-    <nav className="shadow-lg" style={{ backgroundColor: '#032E15' }}>
+    <nav className="shadow-md bg-[#032E15]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
-            <Link href="/veterinarian/dashboard" className="flex items-center text-white font-bold text-xl gap-2">
-              <FaStethoscope />
-              <span>Veterinarian Portal</span>
+        <div className="flex justify-between items-center h-16">
+          {/* Left - Portal link */}
+          <Link
+            href="/veterinarian/dashboard"
+            className="flex items-center text-white font-semibold text-lg gap-2"
+          >
+            <FaStethoscope className="text-amber-400 text-2xl" />
+            <span className="text-xl">Veterinarian Portal</span>
+          </Link>
+
+          {/* Right - Nav links and Profile */}
+          <div className="flex items-center space-x-6 relative">
+            <Link
+              href="/veterinarian/dashboard/find-work"
+              className="text-green-200 hover:text-white text-sm font-medium transition-colors"
+            >
+              Find Work
             </Link>
-            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-              <Link href="/veterinarian/dashboard/find-work" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
-                Find Work
-              </Link>
-              <Link href="/veterinarian/dashboard/messages" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
-                Messages
-              </Link>
-              <Link href="/veterinarian/dashboard/saved-jobs" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
-                Saved Jobs
-              </Link>
-              <Link href="/veterinarian/dashboard/reports" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
-                Reports
-              </Link>
-              <Link href="/veterinarian/dashboard/notifications" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
-                Notifications
-              </Link>
-              <Link href="/veterinarian/dashboard/calendar" className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium text-green-200 hover:border-green-300 hover:text-white transition-colors">
-                Calendar
-              </Link>
-            </div>
-          </div>
-          <div className="flex items-center">
-             <span className="text-sm text-green-100 mr-4">Welcome, {user?.name}</span>
-             <button onClick={logout} className="px-3 py-2 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition-colors">
+            <Link
+              href="/veterinarian/dashboard/messages"
+              className="text-green-200 hover:text-white text-sm font-medium transition-colors"
+            >
+              Messages
+            </Link>
+            <Link
+              href="/veterinarian/dashboard/saved-jobs"
+              className="text-green-200 hover:text-white text-sm font-medium transition-colors"
+            >
+              Saved Jobs
+            </Link>
+            <Link
+              href="/veterinarian/dashboard/reports"
+              className="text-green-200 hover:text-white text-sm font-medium transition-colors"
+            >
+              Reports
+            </Link>
+
+            <div className="relative">
+              <button
+                onClick={toggleDropdown}
+                className="flex items-center gap-2 text-green-100 text-sm hover:text-white transition-colors focus:outline-none"
+              >
+                <FaUserCircle size={26} className="text-white" />
+                {/* <span>{user?.name}</span> */}
+              </button>
+
+              {showDropdown && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-2 z-50">
+                  <Link
+                    href="/veterinarian/dashboard/profile"
+                    className="block px-4 py-2 text-gray-800 hover:bg-gray-100"
+                    onClick={() => setShowDropdown(false)}
+                  >
+                    View Profile
+                  </Link>
+                  <button
+                    onClick={() => {
+                      logout();
+                      setShowDropdown(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100"
+                  >
                     Logout
                   </button>
                 </div>
+              )}
+            </div>
           </div>
         </div>
-      </nav>
+      </div>
+    </nav>
   );
 };
