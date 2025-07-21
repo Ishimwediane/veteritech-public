@@ -46,4 +46,20 @@ export class JobService {
     if (!job) throw new Error('Job not found');
     return await job.destroy();
   }
+
+  async getSavedJobsByUser(userId: number) {
+    return await Job.findAll({
+      where: {
+        savedBy: {
+          [require('sequelize').Op.contains]: [userId],
+        },
+      },
+      order: [['createdAt', 'DESC']],
+      include: [{
+        model: Users,
+        as: 'user',
+        attributes: ['id', 'name', 'email']
+      }]
+    });
+  }
 } 

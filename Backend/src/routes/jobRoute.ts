@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createJob, getAllJobs, updateJob, deleteJob, updateJobStatus, saveJob } from '../controllers/jobController';
+import { createJob, getAllJobs, updateJob, deleteJob, updateJobStatus, saveJob, getSavedJobsForUser } from '../controllers/jobController';
 import { authenticated } from '../middleware/authMiddleware';
 
 const router = Router();
@@ -10,5 +10,6 @@ router.put('/jobs/:id', authenticated, updateJob);
 router.delete('/jobs/:id', authenticated, deleteJob);
 router.patch('/jobs/:id/status', authenticated, updateJobStatus);
 router.post('/jobs/:id/save', authenticated, saveJob);
+router.get('/jobs/saved', authenticated, getSavedJobsForUser);
 
 export default router; 

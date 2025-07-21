@@ -145,3 +145,16 @@ export const deleteJob = async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
+export const getSavedJobsForUser = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const jobs = await jobService.getSavedJobsByUser(user.id);
+    res.status(200).json({ success: true, jobs: jobs.map(formatJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
