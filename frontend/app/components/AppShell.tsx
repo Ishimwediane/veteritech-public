@@ -10,7 +10,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const isDashboard =
     pathname.startsWith('/farmer') ||
     pathname.startsWith('/veterinarian') ||
-    pathname.startsWith('/adminDashboard/admin');
+    pathname.startsWith('/adminDashboard');
 
   return (
     <>

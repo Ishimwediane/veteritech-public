@@ -11,6 +11,7 @@ import {
 } from "react-icons/fa";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useProducts } from "../context/ProductContext";
 
 const sectionVariant = {
   hidden: { opacity: 0, y: 50 },
@@ -252,37 +253,71 @@ const Services = () => {
   );
 };
 
-const FeaturedProducts = () => (
-  <motion.section
-    className="py-20 bg-green-950 text-white"
-    variants={sectionVariant}
-    initial="hidden"
-    whileInView="visible"
-    viewport={{ once: true }}
-  >
-    <div className="container mx-auto px-4">
-      <div className="text-center mb-12">
-        <h2 className="text-4xl font-bold">Products</h2>
-        <p className="text-white mt-2">
-          Top-quality products for your domestic needs.
-        </p>
+const FeaturedProducts = () => {
+  const { products, isLoading, error } = useProducts();
+  const featured = products.slice(0, 6);
+
+  return (
+    <motion.section
+      className="py-20 bg-green-950 text-white"
+      variants={sectionVariant}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true }}
+    >
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl font-bold">Products</h2>
+          <p className="text-white mt-2">
+            Top-quality products for your domestic needs.
+          </p>
+        </div>
+        {isLoading ? (
+          <div className="text-center text-white">Loading products...</div>
+        ) : error ? (
+          <div className="text-center text-red-400">{error}</div>
+        ) : featured.length === 0 ? (
+          <div className="text-center text-white">No products found.</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+            {featured.map((product) => (
+              <motion.div
+                key={product.id}
+                className="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 cursor-pointer"
+                whileHover={{ scale: 1.03 }}
+              >
+                {product.photo && (
+                  <div className="relative">
+                    <img src={product.photo} alt={product.name} className="h-56 w-full object-cover" />
+                  </div>
+                )}
+                <div className="p-5 flex flex-col flex-grow">
+                  <h3 className="text-lg font-bold text-gray-900 truncate">{product.name}</h3>
+                  <p className="mt-2 text-gray-600 text-sm flex-grow h-10">{product.description}</p>
+                  <div className="flex justify-between items-center mt-4">
+                    <p className="text-xl font-extrabold text-[#006838]">{product.price.toLocaleString()} RWF</p>
+                    <div className="flex items-center">
+                      <svg className="h-5 w-5 text-yellow-400 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.175c.969 0 1.371 1.24.588 1.81l-3.38 2.455a1 1 0 00-.364 1.118l1.287 3.966c.3.922-.755 1.688-1.54 1.118l-3.38-2.454a1 1 0 00-1.175 0l-3.38 2.454c-.784.57-1.838-.196-1.54-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.05 9.394c-.783-.57-.38-1.81.588-1.81h4.175a1 1 0 00.95-.69l1.286-3.967z" /></svg>
+                      <span className="text-sm text-gray-600">{product.rating}</span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+        <div className="text-center mt-12">
+          <a
+            href="/product"
+            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
+          >
+            View More
+          </a>
+        </div>
       </div>
-      <div className="grid md:grid-cols-3 gap-8">
-        <ProductCard image="/product1.jpg" name="Premium Pet Food" />
-        <ProductCard image="/product2.jpg" name="Advanced Joint Care" />
-        <ProductCard image="/product3.jpg" name="Natural Calming Chews" />
-      </div>
-      <div className="text-center mt-12">
-        <a
-          href="/products"
-          className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
-        >
-          View More
-        </a>
-      </div>
-    </div>
-  </motion.section>
-);
+    </motion.section>
+  );
+};
 
 type ProductCardProps = {
   image: string;
