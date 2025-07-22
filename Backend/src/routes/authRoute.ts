@@ -54,12 +54,7 @@ router.get('/google/callback',
       ? 'http://localhost:3000'
       : 'https://your-frontend.com';
 
-    // If popup=true, always redirect to popup-callback
-    if (req.query.popup === 'true') {
-      res.redirect(`${frontendUrl}/auth/google/popup-callback?token=${token}&user=${userData}`);
-    } else {
-      res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
-    }
+    res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
   }
 );
 
