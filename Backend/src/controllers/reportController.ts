@@ -100,7 +100,7 @@ export const deleteReport = async (req: Request, res: Response) => {
 
 export const getMyReports = async (req: Request, res: Response) => {
   try {
-    // Use the same logic as getProfile in userController
+    console.log('user:', (req as any).user); // Debug log
     const userId = (req as any).user?.id;
     if (!userId) {
       return res.status(401).json({ success: false, message: 'Unauthorized' });
