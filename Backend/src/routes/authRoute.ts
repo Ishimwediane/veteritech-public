@@ -51,28 +51,14 @@ router.get('/google/callback',
     }));
 
     const frontendUrl = process.env.NODE_ENV === 'production'
-      ? 'http://localhost:3000' // <-- your deployed frontend
-      : 'https://your-frontend.com';    // <-- your local frontend
+      ? 'http://localhost:3000'
+      : 'https://your-frontend.com';
 
     // If popup=true, always redirect to popup-callback
     if (req.query.popup === 'true') {
       res.redirect(`${frontendUrl}/auth/google/popup-callback?token=${token}&user=${userData}`);
-    } else if (req.query.redirect === 'true') {
-      res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
     } else {
-      res.json({
-        success: true,
-        message: 'Login with Google successful',
-        data: {
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-          },
-          token
-        }
-      });
+      res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
     }
   }
 );
