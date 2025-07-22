@@ -66,6 +66,9 @@ export const getAllReports = async (req: Request, res: Response) => {
 export const getReport = async (req: Request, res: Response) => {
   try {
     const reportId = Number(req.params.id);
+    if (!reportId || isNaN(reportId)) {
+      return res.status(400).json({ success: false, message: 'Invalid report ID' });
+    }
     const report = await Report.findByPk(reportId, {
       include: [{ model: Users, as: 'veterinarian', attributes: ['id', 'name', 'email'] }]
     });
