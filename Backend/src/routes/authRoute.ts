@@ -43,18 +43,20 @@ router.get('/google/callback',
       role: user.role
     }, process.env.JWT_SECRET!, { expiresIn: '1d' });
 
-    const userData = encodeURIComponent(JSON.stringify({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    }));
-
-    const frontendUrl = process.env.NODE_ENV === 'production'
-      ? 'https://your-frontend.com'
-      : 'http://localhost:3000';
-
-    res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
+    // Respond with JSON instead of redirect
+    res.json({
+      success: true,
+      message: 'Login with Google successful',
+      data: {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+        token
+      }
+    });
   }
 );
 
