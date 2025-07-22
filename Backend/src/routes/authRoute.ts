@@ -31,29 +31,31 @@ router.post('/reset-password/:token', validate(resetPasswordSchema), resetPasswo
   '/google',
   passport.authenticate('google', { scope: ['profile', 'email'] })
 );
-
 router.get(
   '/google/callback',
   passport.authenticate('google', { session: false, failureRedirect: '/login-failed' }),
   (req, res) => {
     const user = req.user as any;
-
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       process.env.JWT_SECRET!,
       { expiresIn: '1d' }
     );
 
-    res.status(200).json({
-      message: 'Login successful',
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        name: user.name,
-      },
-    });
+    // Redirect to frontend callback page with token and user data
+    const userData = encodeURIComponent(JSON.stringify({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name,
+    }));
+
+    // Update this URL to match your frontend domain
+    const frontendUrl = process.env.NODE_ENV === 'production' 
+      ? 'https://your-frontend-domain.com' 
+      : 'http://localhost:3000';
+
+    res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
   }
 );
 

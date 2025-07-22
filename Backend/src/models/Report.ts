@@ -68,4 +68,68 @@ Report.init(
 Report.belongsTo(Users, { foreignKey: 'createdBy', as: 'veterinarian' });
 Report.belongsTo(Job, { foreignKey: 'jobId', as: 'job' });
 
+// User-to-user report model
+import { DataTypes as DT, Model as M, Optional as O } from 'sequelize';
+
+export interface UserReportAttributes {
+  id?: number;
+  reporterId: number;
+  reportedUserId: number;
+  reason: string;
+  description?: string;
+  status?: 'pending' | 'reviewed' | 'resolved';
+  createdAt?: Date;
+}
+
+export interface UserReportCreationAttributes extends O<UserReportAttributes, 'id' | 'description' | 'status' | 'createdAt'> {}
+
+class UserReport extends M<UserReportAttributes, UserReportCreationAttributes> implements UserReportAttributes {
+  public id!: number;
+  public reporterId!: number;
+  public reportedUserId!: number;
+  public reason!: string;
+  public description?: string;
+  public status!: 'pending' | 'reviewed' | 'resolved';
+  public readonly createdAt!: Date;
+}
+
+UserReport.init(
+  {
+    id: { type: DT.INTEGER, autoIncrement: true, primaryKey: true },
+    reporterId: {
+      type: DT.INTEGER,
+      allowNull: false,
+      references: { model: 'Users', key: 'id' },
+    },
+    reportedUserId: {
+      type: DT.INTEGER,
+      allowNull: false,
+      references: { model: 'Users', key: 'id' },
+    },
+    reason: { type: DT.STRING, allowNull: false },
+    description: { type: DT.TEXT, allowNull: true },
+    status: {
+      type: DT.ENUM('pending', 'reviewed', 'resolved'),
+      allowNull: false,
+      defaultValue: 'pending',
+    },
+    createdAt: {
+      type: DT.DATE,
+      allowNull: false,
+      defaultValue: DT.NOW,
+    },
+  },
+  {
+    sequelize,
+    modelName: 'UserReport',
+    tableName: 'UserReports',
+    updatedAt: false,
+  }
+);
+
+UserReport.belongsTo(Users, { foreignKey: 'reporterId', as: 'reporter' });
+UserReport.belongsTo(Users, { foreignKey: 'reportedUserId', as: 'reportedUser' });
+
+export { UserReport };
+
 export default Report; 

@@ -11,6 +11,7 @@ import {
 import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 import { NotFoundError, ConflictError } from '../utils/error';
 import bcrypt from 'bcrypt';
+import { UserReport } from '../models/Report';
 
 const userService = new UserService();
 
@@ -212,4 +213,30 @@ export const createUserByAdmin = asyncHandler(async (
       }
     }
   });
+});
+
+export const reportUser = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const reporterId = req.user?.id;
+  const { reportedUserId, reason, description } = req.body;
+  if (!reporterId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  if (!reportedUserId || !reason) {
+    return res.status(400).json({ success: false, message: 'reportedUserId and reason are required.' });
+  }
+  if (reporterId === reportedUserId) {
+    return res.status(400).json({ success: false, message: 'You cannot report yourself.' });
+  }
+  const report = await UserReport.create({
+    reporterId,
+    reportedUserId,
+    reason,
+    description,
+    status: 'pending',
+  });
+  res.status(201).json({ success: true, message: 'Report submitted.', data: { report } });
 });
