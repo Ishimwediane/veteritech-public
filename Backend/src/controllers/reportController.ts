@@ -100,12 +100,13 @@ export const deleteReport = async (req: Request, res: Response) => {
 
 export const getMyReports = async (req: Request, res: Response) => {
   try {
-    const user = (req as any).user;
-    if (!user) {
+    // Use the same logic as getProfile in userController
+    const userId = (req as any).user?.id;
+    if (!userId) {
       return res.status(401).json({ success: false, message: 'Unauthorized' });
     }
     const reports = await Report.findAll({
-      where: { createdBy: user.id },
+      where: { createdBy: userId },
       order: [['createdAt', 'DESC']],
       include: [{ model: Users, as: 'veterinarian', attributes: ['id', 'name', 'email'] }]
     });
