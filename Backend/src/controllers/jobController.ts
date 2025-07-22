@@ -158,3 +158,17 @@ export const getSavedJobsForUser = async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
+export const getMyJobs = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!user || user.role !== 'farmer') {
+      return res.status(403).json({ success: false, message: 'Only farmers can view their jobs' });
+    }
+    const jobs = await jobService.getAllWithUser();
+    const myJobs = jobs.filter((job: any) => job.postedBy === user.id);
+    res.status(200).json({ success: true, jobs: myJobs.map(formatJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

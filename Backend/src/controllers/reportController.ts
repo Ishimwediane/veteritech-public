@@ -96,4 +96,21 @@ export const deleteReport = async (req: Request, res: Response) => {
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
+};
+
+export const getMyReports = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const reports = await Report.findAll({
+      where: { createdBy: user.id },
+      order: [['createdAt', 'DESC']],
+      include: [{ model: Users, as: 'veterinarian', attributes: ['id', 'name', 'email'] }]
+    });
+    res.status(200).json({ success: true, reports });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 }; 
