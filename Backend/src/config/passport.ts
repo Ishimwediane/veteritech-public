@@ -1,6 +1,7 @@
+// config/passport.ts
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
-import Users from '../models/user'; // your Sequelize user model
+import Users from '../models/user';
 
 passport.use(
   new GoogleStrategy(
@@ -14,34 +15,30 @@ passport.use(
         const email = profile.emails?.[0].value;
         const name = profile.displayName;
 
-        if (!email) {
-          return done(new Error('No email found in Google profile'));
-        }
+        if (!email) return done(new Error('No email found in Google profile'));
 
         let user = await Users.findOne({ where: { email } });
 
         if (!user) {
-          // Signup new user with Google data
+          // signup defaults to farmer
           user = await Users.create({
             name,
             email,
-            password: 'GOOGLE_OAUTH', // dummy password for google users
+            password: 'GOOGLE_OAUTH', // dummy password
+            role: 'farmer',
             isVerified: true,
           });
         }
 
         return done(null, user);
-      } catch (error) {
-        done(error);
+      } catch (err) {
+        return done(err);
       }
     }
   )
 );
 
-// Passport serialize/deserialize (required for session support)
-passport.serializeUser((user: any, done) => {
-  done(null, user.id);
-});
+passport.serializeUser((user: any, done) => done(null, user.id));
 passport.deserializeUser(async (id: number, done) => {
   try {
     const user = await Users.findByPk(id);

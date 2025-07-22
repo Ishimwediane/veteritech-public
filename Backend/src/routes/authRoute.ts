@@ -27,33 +27,32 @@ router.post('/signup', validate(signupSchema), signup);
 router.post('/login', validate(loginSchema), login);
 router.post('/forgot-password', validate(forgotPasswordSchema), forgotPassword);
 router.post('/reset-password/:token', validate(resetPasswordSchema), resetPassword);
- router.get(
-  '/google',
+
+router.get('/google',
   passport.authenticate('google', { scope: ['profile', 'email'] })
 );
-router.get(
-  '/google/callback',
+
+router.get('/google/callback',
   passport.authenticate('google', { session: false, failureRedirect: '/login-failed' }),
   (req, res) => {
     const user = req.user as any;
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET!,
-      { expiresIn: '1d' }
-    );
 
-    // Redirect to frontend callback page with token and user data
-    const userData = encodeURIComponent(JSON.stringify({
+    const token = jwt.sign({
       id: user.id,
       email: user.email,
-      role: user.role,
+      role: user.role
+    }, process.env.JWT_SECRET!, { expiresIn: '1d' });
+
+    const userData = encodeURIComponent(JSON.stringify({
+      id: user.id,
       name: user.name,
+      email: user.email,
+      role: user.role,
     }));
 
-    // Update this URL to match your frontend domain
-    const frontendUrl = process.env.NODE_ENV === 'production' 
-      ? 'http://localhost:3000' 
-      : 'https://your-frontend-domain.com';
+    const frontendUrl = process.env.NODE_ENV === 'production'
+      ? 'https://your-frontend.com'
+      : 'http://localhost:3000';
 
     res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
   }
