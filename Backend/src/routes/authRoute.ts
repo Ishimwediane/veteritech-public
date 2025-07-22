@@ -51,7 +51,7 @@ router.get('/google/callback',
     }));
 
     const frontendUrl = process.env.NODE_ENV === 'production'
-      ? ' http://localhost:3000'
+      ? 'http://localhost:3000'
       : 'https://your-frontend.com';
 
     // If ?redirect=true, do redirect, else return JSON
