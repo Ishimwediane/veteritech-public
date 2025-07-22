@@ -52,8 +52,8 @@ router.get(
 
     // Update this URL to match your frontend domain
     const frontendUrl = process.env.NODE_ENV === 'production' 
-      ? 'https://your-frontend-domain.com' 
-      : 'http://localhost:3000';
+      ? 'http://localhost:3000' 
+      : 'https://your-frontend-domain.com';
 
     res.redirect(`${frontendUrl}/auth/google/callback?token=${token}&user=${userData}`);
   }
