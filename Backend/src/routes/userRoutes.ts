@@ -15,7 +15,7 @@ router.post('/users/:id/report', authenticated, reportUser);
 router.post('/users/report', authenticated, reportUser);
 router.patch('/users/:id/deactivate', authenticated, deactivateUser);
 router.patch('/users/:id/activate', authenticated, activateUser);
-router.post('/users/change-password', authenticated, changePassword);
+router.post('/change-password', authenticated, changePassword);
 router.get('/admin/users', authenticated, getAllUsersIncludingInactive);
 router.get('/admin/userreports', authenticated, getAllUserReports);
 
