@@ -12,6 +12,7 @@ import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 import { NotFoundError, ConflictError } from '../utils/error';
 import bcrypt from 'bcrypt';
 import { UserReport } from '../models/Report';
+import { isAdmin } from '../middleware/isAdmin';
 
 const userService = new UserService();
 
@@ -239,4 +240,45 @@ export const reportUser = asyncHandler(async (
     status: 'pending',
   });
   res.status(201).json({ success: true, message: 'Report submitted.', data: { report } });
+});
+
+export const deactivateUser = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const id = Number(req.params.id);
+  // Only admin can deactivate
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Forbidden: Admins only' });
+  }
+  const user = await userService.findById(id);
+  if (!user) {
+    throw new NotFoundError('User');
+  }
+  if (user.isActive === false) {
+    return res.status(400).json({ success: false, message: 'User is already deactivated' });
+  }
+  const updatedUser = await userService.update(id, { isActive: false });
+  res.json({
+    success: true,
+    message: 'User deactivated successfully',
+    data: { user: updatedUser }
+  });
+});
+
+export const getAllUsersIncludingInactive = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Forbidden: Admins only' });
+  }
+  const users = await userService.findAllIncludingInactive();
+  res.json({
+    success: true,
+    message: 'All users (including inactive) retrieved successfully',
+    data: { users }
+  });
 });

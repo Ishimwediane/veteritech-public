@@ -27,7 +27,11 @@ export class UserService {
   }
   
   async findAllByRole(role: string): Promise<User[]> {
-    return await User.findAll({ where: { role } });
+    return await User.findAll({ where: { role, isActive: true } });
+  }
+
+  async findAllIncludingInactive(): Promise<User[]> {
+    return await User.findAll();
   }
 
   async update(id: number, updatedData: Partial<User>): Promise<User | null> {
