@@ -6,8 +6,8 @@ const router = Router();
 
 router.post('/jobs', authenticated, createJob);
 router.get('/jobs', getAllJobs);
-router.get('/mysavedjobs', authenticated, getMyJobs);
-router.get('/jobs/saved', authenticated, getSavedJobsForUser);
+
+router.get('/mysavedjob', authenticated, getSavedJobsForUser);
 router.put('/jobs/:id', authenticated, updateJob);
 router.delete('/jobs/:id', authenticated, deleteJob);
 router.patch('/jobs/:id/status', authenticated, updateJobStatus);
