@@ -14,6 +14,7 @@ import bcrypt from 'bcrypt';
 import { UserReport } from '../models/Report';
 import { isAdmin } from '../middleware/isAdmin';
 import Users from '../models/user';
+import { sendVerificationEmail, sendResetPasswordEmail, sendEmail } from '../utils/mailer';
 
 const userService = new UserService();
 
@@ -188,8 +189,9 @@ export const createUserByAdmin = asyncHandler(async (
     throw new ConflictError('User with this email already exists');
   }
 
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 10);
+  // Use provided password or default
+  const plainPassword = password || 'Veteritech@123';
+  const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
   // Only include specialization and availability if role is veterinarian
   let userData: any = { name, email, password: hashedPassword, role, address };
@@ -199,6 +201,14 @@ export const createUserByAdmin = asyncHandler(async (
   }
 
   const newUser = await userService.create(userData);
+
+  // Send email to the new user with their credentials
+  await sendEmail({
+    name,
+    email,
+    subject: 'Your Veteritech Account',
+    message: `Hello ${name},<br>Your account has been created.<br>Email: ${email}<br>Password: ${plainPassword}<br>Please log in and change your password after your first login.`
+  });
 
   res.status(201).json({
     success: true,
@@ -329,4 +339,30 @@ export const getAllUserReports = asyncHandler(async (
     message: 'All user reports retrieved successfully',
     data: { reports }
   });
+});
+
+export const changePassword = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const userId = req.user?.id;
+  const { oldPassword, newPassword } = req.body;
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  if (!oldPassword || !newPassword) {
+    return res.status(400).json({ success: false, message: 'Both old and new passwords are required.' });
+  }
+  const user = await userService.findById(userId);
+  if (!user) {
+    throw new NotFoundError('User');
+  }
+  const isMatch = await bcrypt.compare(oldPassword, user.password);
+  if (!isMatch) {
+    return res.status(400).json({ success: false, message: 'Old password is incorrect.' });
+  }
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+  await userService.update(userId, { password: hashedPassword });
+  res.json({ success: true, message: 'Password changed successfully.' });
 });
