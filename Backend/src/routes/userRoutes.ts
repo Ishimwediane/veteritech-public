@@ -1,10 +1,11 @@
 // routes/adminUserRoutes.ts
 import { Router } from 'express';
-import { getAllUsers, getById, updateUser, deleteUser, getAllVeterinarians, reportUser, deactivateUser, getAllUsersIncludingInactive, activateUser, getAllUserReports, changePassword } from '../controllers/userController';
+import { getAllUsers, getById, updateUser, deleteUser, getAllVeterinarians, reportUser, deactivateUser, getAllUsersIncludingInactive, activateUser, getAllUserReports, changePassword, createUserByAdmin } from '../controllers/userController';
 import { authenticated } from '../middleware/authMiddleware';
 
 const router = Router();
 
+router.post('/admin/users', authenticated, createUserByAdmin);
 router.get('/users', getAllUsers);
 router.get('/users/veterinarians', getAllVeterinarians);
 router.get('/users/:id', getById);
