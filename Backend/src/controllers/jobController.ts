@@ -110,13 +110,28 @@ export const saveJob = async (req: Request, res: Response) => {
     }
     let savedBy = job.savedBy || [];
     const alreadySaved = savedBy.includes(user.id);
-    if (req.body.action === 'save') {
-      if (!alreadySaved) savedBy.push(user.id);
-    } else if (req.body.action === 'unsave') {
-      savedBy = savedBy.filter((id: number) => id !== user.id);
-    } else {
-      return res.status(400).json({ success: false, message: 'Invalid action' });
+    if (!alreadySaved) savedBy.push(user.id);
+    await jobService.update(jobId, { savedBy });
+    const updatedJob = await jobService.getByIdWithUser(jobId);
+    res.status(200).json({ success: true, job: formatJob(updatedJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const unsaveJob = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
     }
+    const jobId = Number(req.params.id);
+    const job = await jobService.getById(jobId);
+    if (!job) {
+      return res.status(404).json({ success: false, message: 'Job not found' });
+    }
+    let savedBy = job.savedBy || [];
+    savedBy = savedBy.filter((id: number) => id !== user.id);
     await jobService.update(jobId, { savedBy });
     const updatedJob = await jobService.getByIdWithUser(jobId);
     res.status(200).json({ success: true, job: formatJob(updatedJob) });
