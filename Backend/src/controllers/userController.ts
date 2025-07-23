@@ -14,7 +14,7 @@ import bcrypt from 'bcrypt';
 import { UserReport } from '../models/Report';
 import { isAdmin } from '../middleware/isAdmin';
 import Users from '../models/user';
-import { sendVerificationEmail, sendResetPasswordEmail, sendEmail } from '../utils/mailer';
+import { sendVerificationEmail, sendResetPasswordEmail, sendEmail, sendAccountEmail } from '../utils/mailer';
 
 const userService = new UserService();
 
@@ -203,11 +203,11 @@ export const createUserByAdmin = asyncHandler(async (
   const newUser = await userService.create(userData);
 
   // Send email to the new user with their credentials
-  await sendEmail({
+  await sendAccountEmail({
+    to: email,
     name,
     email,
-    subject: 'Your Veteritech Account',
-    message: `Hello ${name},<br>Your account has been created.<br>Email: ${email}<br>Password: ${plainPassword}<br>Please log in and change your password after your first login.`
+    password: plainPassword
   });
 
   res.status(201).json({

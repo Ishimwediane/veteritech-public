@@ -106,4 +106,26 @@ Timestamp: ${new Date().toLocaleString()}
   }
 };
 
+export const sendAccountEmail = async ({ to, name, email, password }: { to: string, name: string, email: string, password: string }) => {
+  try {
+    const transporter = await createTransport();
+    await transporter.sendMail({
+      from: `"Veteritech" <${process.env.EMAIL_USER}>`,
+      to,
+      subject: 'Your Veteritech Account',
+      html: `
+        <h2>Welcome to Veteritech!</h2>
+        <p>Hello ${name},</p>
+        <p>Your account has been created.</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Password:</strong> ${password}</p>
+        <p>Please log in and change your password after your first login.</p>
+      `
+    });
+  } catch (error) {
+    console.error('Failed to send account email:', error);
+    throw new Error('Failed to send account email');
+  }
+};
+
 
