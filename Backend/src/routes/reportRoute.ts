@@ -9,6 +9,6 @@ router.put('/reports/:id', authenticated, editReport);
 router.get('/reports', authenticated, getAllReports);
 router.get('/reports/:id', authenticated, getReport);
 router.delete('/reports/:id', authenticated, deleteReport);
-router.get('/reports/my', authenticated, getMyReports);
+router.get('/myreports', authenticated, getMyReports);
 
 export default router; 
