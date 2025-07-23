@@ -13,6 +13,7 @@ import { NotFoundError, ConflictError } from '../utils/error';
 import bcrypt from 'bcrypt';
 import { UserReport } from '../models/Report';
 import { isAdmin } from '../middleware/isAdmin';
+import Users from '../models/user';
 
 const userService = new UserService();
 
@@ -305,5 +306,27 @@ export const getAllUsersIncludingInactive = asyncHandler(async (
     success: true,
     message: 'All users (including inactive) retrieved successfully',
     data: { users }
+  });
+});
+
+export const getAllUserReports = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Forbidden: Admins only' });
+  }
+  const reports = await UserReport.findAll({
+    order: [['createdAt', 'DESC']],
+    include: [
+      { model: Users, as: 'reporter', attributes: ['id', 'name', 'email'] },
+      { model: Users, as: 'reportedUser', attributes: ['id', 'name', 'email'] }
+    ]
+  });
+  res.json({
+    success: true,
+    message: 'All user reports retrieved successfully',
+    data: { reports }
   });
 });
