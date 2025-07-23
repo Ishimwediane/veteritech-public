@@ -11,7 +11,7 @@ router.get('/users/:id', getById);
 router.put('/users/:id', authenticated, updateUser);
 router.delete('/users/:id', authenticated, deleteUser);
 router.post('/users/:id/report', authenticated, reportUser);
-router.post('/users/report', authenticated, reportUser);
+router.post('/users/allreport', authenticated, reportUser);
 router.patch('/users/:id/deactivate', authenticated, deactivateUser);
 router.patch('/users/:id/activate', authenticated, activateUser);
 router.get('/admin/users', authenticated, getAllUsersIncludingInactive);
