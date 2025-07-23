@@ -362,7 +362,6 @@ export const changePassword = asyncHandler(async (
   if (!isMatch) {
     return res.status(400).json({ success: false, message: 'Old password is incorrect.' });
   }
-  const hashedPassword = await bcrypt.hash(newPassword, 10);
-  await userService.update(userId, { password: hashedPassword });
+  await userService.update(userId, { password: newPassword });
   res.json({ success: true, message: 'Password changed successfully.' });
 });
