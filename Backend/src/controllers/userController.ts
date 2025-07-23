@@ -267,6 +267,31 @@ export const deactivateUser = asyncHandler(async (
   });
 });
 
+export const activateUser = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  const id = Number(req.params.id);
+  // Only admin can activate
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Forbidden: Admins only' });
+  }
+  const user = await userService.findById(id);
+  if (!user) {
+    throw new NotFoundError('User');
+  }
+  if (user.isActive === true) {
+    return res.status(400).json({ success: false, message: 'User is already active' });
+  }
+  const updatedUser = await userService.update(id, { isActive: true });
+  res.json({
+    success: true,
+    message: 'User activated successfully',
+    data: { user: updatedUser }
+  });
+});
+
 export const getAllUsersIncludingInactive = asyncHandler(async (
   req: AuthenticatedRequest,
   res: Response<ApiResponse>,

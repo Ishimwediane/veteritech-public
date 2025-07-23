@@ -1,6 +1,6 @@
 // routes/adminUserRoutes.ts
 import { Router } from 'express';
-import { getAllUsers, getById, updateUser, deleteUser, getAllVeterinarians, reportUser, deactivateUser, getAllUsersIncludingInactive } from '../controllers/userController';
+import { getAllUsers, getById, updateUser, deleteUser, getAllVeterinarians, reportUser, deactivateUser, getAllUsersIncludingInactive, activateUser } from '../controllers/userController';
 import { authenticated } from '../middleware/authMiddleware';
 
 const router = Router();
@@ -13,6 +13,7 @@ router.delete('/users/:id', authenticated, deleteUser);
 router.post('/users/:id/report', authenticated, reportUser);
 router.post('/users/report', authenticated, reportUser);
 router.patch('/users/:id/deactivate', authenticated, deactivateUser);
+router.patch('/users/:id/activate', authenticated, activateUser);
 router.get('/admin/users', authenticated, getAllUsersIncludingInactive);
 
 export default router;
