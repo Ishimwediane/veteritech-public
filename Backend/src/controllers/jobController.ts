@@ -187,3 +187,23 @@ export const getMyJobs = async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
+export const getPendingJobs = async (req: Request, res: Response) => {
+  try {
+    const jobs = await jobService.getAllWithUser();
+    const pendingJobs = jobs.filter((job: any) => job.status === 'pending');
+    res.status(200).json({ success: true, jobs: pendingJobs.map(formatJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const getCompletedJobs = async (req: Request, res: Response) => {
+  try {
+    const jobs = await jobService.getAllWithUser();
+    const completedJobs = jobs.filter((job: any) => job.status === 'completed');
+    res.status(200).json({ success: true, jobs: completedJobs.map(formatJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
