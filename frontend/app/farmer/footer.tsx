@@ -13,7 +13,7 @@ import {
 
 const Footer = () => {
   return (
-   <footer className="bg-[#2d2f16] text-white">
+   <footer className="bg-green-950 text-white">
   <div className="container mx-auto px-6 py-16">
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
       <div className="flex flex-col">

@@ -1,212 +1,290 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { useState, useEffect, FormEvent } from 'react';
+import axios from 'axios';
+import {
+  Pencil,
+  Trash2,
+  Loader2,
+  PlusCircle,
+  CheckCircle,
+  AlertCircle,
+  X,
+} from 'lucide-react';
 
 interface Livestock {
   id: number;
-  name: string;
-  breed: string;
+  animalType: string;
+  quantity: number;
   description: string;
+  createdAt: string;
 }
 
-const STORAGE_KEY = 'livestock_data';
+export default function LivestockPage() {
+  const [livestockList, setLivestockList] = useState<Livestock[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    animalType: '',
+    quantity: '',
+    description: '',
+  });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [message, setMessage] = useState<{
+    text: string;
+    type: 'success' | 'error';
+  } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
-const LivestockDashboard = () => {
-  const [livestock, setLivestock] = useState<Livestock[]>([]);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [newItem, setNewItem] = useState({ name: '', breed: '', description: '' });
-  const [editItem, setEditItem] = useState<Livestock | null>(null);
+  const API_URL = 'https://veteritech.onrender.com/livestock/livestock';
 
-  // Load data from localStorage
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      setLivestock(JSON.parse(stored));
-    }
+    fetchLivestock();
   }, []);
 
-  // Save to localStorage on change
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(livestock));
-  }, [livestock]);
-
-  const handleAdd = () => {
-    const id = Date.now();
-    setLivestock([...livestock, { id, ...newItem }]);
-    setNewItem({ name: '', breed: '', description: '' });
-    setShowAddModal(false);
+  const showMessage = (text: string, type: 'success' | 'error') => {
+    setMessage({ text, type });
+    setTimeout(() => setMessage(null), 3000);
   };
 
-  const handleUpdate = () => {
-    if (!editItem) return;
-    setLivestock(prev => prev.map(item => (item.id === editItem.id ? editItem : item)));
-    setEditItem(null);
-    setShowEditModal(false);
-  };
-
-  const handleDelete = (id: number) => {
-    if (confirm('Are you sure you want to delete this livestock?')) {
-      setLivestock(prev => prev.filter(item => item.id !== id));
+  const fetchLivestock = async () => {
+    try {
+      setLoading(true);
+      const res = await axios.get(API_URL);
+      setLivestockList(res.data.livestock || []);
+    } catch (err) {
+      showMessage('Failed to fetch livestock.', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const openEditModal = (item: Livestock) => {
-    setEditItem(item);
-    setShowEditModal(true);
+  const openModal = () => {
+    setFormData({ animalType: '', quantity: '', description: '' });
+    setEditingId(null);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      animalType: formData.animalType,
+      quantity: parseInt(formData.quantity),
+      description: formData.description,
+    };
+
+    const token = localStorage.getItem('authToken');
+    if (!token) return showMessage('User not authenticated.', 'error');
+
+    try {
+      if (editingId !== null) {
+        await axios.put(`${API_URL}/${editingId}`, payload, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        showMessage('Livestock updated successfully.', 'success');
+      } else {
+        await axios.post(API_URL, payload, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        showMessage('Livestock created successfully.', 'success');
+      }
+      setModalOpen(false);
+      setFormData({ animalType: '', quantity: '', description: '' });
+      setEditingId(null);
+      fetchLivestock();
+    } catch (err: any) {
+      const status = err.response?.status;
+      if (status === 403) {
+        showMessage('You are not authorized to perform this action.', 'error');
+      } else {
+        showMessage('Error creating/updating livestock.', 'error');
+      }
+    }
+  };
+
+  const handleEdit = (livestock: Livestock) => {
+    setEditingId(livestock.id);
+    setFormData({
+      animalType: livestock.animalType,
+      quantity: livestock.quantity.toString(),
+      description: livestock.description || '',
+    });
+    setModalOpen(true);
+  };
+
+  const handleDelete = async (id: number) => {
+    const token = localStorage.getItem('authToken');
+    if (!token) return showMessage('User not authenticated.', 'error');
+
+    try {
+      await axios.delete(`${API_URL}/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      showMessage('Livestock deleted successfully.', 'success');
+      fetchLivestock();
+    } catch (err) {
+      showMessage('Failed to delete livestock.', 'error');
+    } finally {
+      setConfirmDeleteId(null);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-white p-6">
-      <div className="max-w-5xl mx-auto bg-white p-8 rounded-xl shadow-lg">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold text-gray-800">🐄 My Livestock</h1>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition font-medium"
-          >
-            + Add Livestock
-          </button>
-        </div>
-
-        {livestock.length === 0 ? (
-          <p className="text-center text-gray-500 py-10 text-lg italic">No livestock added yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full border rounded-md text-sm">
-              <thead className="bg-gray-100 text-left">
-                <tr>
-                  <th className="px-4 py-2 border">Name</th>
-                  <th className="px-4 py-2 border">Breed</th>
-                  <th className="px-4 py-2 border">Description</th>
-                  <th className="px-4 py-2 border text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {livestock.map(item => (
-                  <tr key={item.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-2 border">{item.name}</td>
-                    <td className="px-4 py-2 border">{item.breed}</td>
-                    <td className="px-4 py-2 border">{item.description}</td>
-                    <td className="px-4 py-2 border text-center space-x-3">
-                      <button
-                        onClick={() => openEditModal(item)}
-                        className="text-blue-600 hover:text-blue-800"
-                        title="Edit"
-                      >
-                        <Pencil size={18} />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        className="text-red-600 hover:text-red-800"
-                        title="Delete"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+    <div className="max-w-4xl mx-auto p-4">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-2xl font-bold">Livestock</h2>
+        <button
+          onClick={openModal}
+          className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded"
+        >
+          <PlusCircle size={18} />
+          Add Livestock
+        </button>
       </div>
 
-      {/* Add Modal */}
-      {showAddModal && (
-        <Modal
-          title="Add Livestock"
-          onCancel={() => setShowAddModal(false)}
-          onConfirm={handleAdd}
-          confirmLabel="Add"
+      {message && (
+        <div
+          className={`p-3 mb-4 rounded text-white flex items-center gap-2 ${
+            message.type === 'success' ? 'bg-green-600' : 'bg-red-600'
+          }`}
         >
-          <FormInputs state={newItem} setState={setNewItem} />
-        </Modal>
+          {message.type === 'success' ? (
+            <CheckCircle size={18} />
+          ) : (
+            <AlertCircle size={18} />
+          )}
+          <span>{message.text}</span>
+        </div>
       )}
 
-      {/* Edit Modal */}
-      {showEditModal && editItem && (
-        <Modal
-          title="Edit Livestock"
-          onCancel={() => setShowEditModal(false)}
-          onConfirm={handleUpdate}
-          confirmLabel="Update"
-        >
-          <FormInputs state={editItem} setState={setEditItem} />
-        </Modal>
+      {loading ? (
+        <Loader2 className="animate-spin" />
+      ) : (
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {livestockList.map((item) => (
+            <li
+              key={item.id}
+              className="border p-4 rounded shadow-sm bg-white flex justify-between items-start"
+            >
+              <div>
+                <p className="font-semibold text-lg">
+                  {item.animalType}{' '}
+                  <span className="text-sm text-gray-600">
+                    x{item.quantity}
+                  </span>
+                </p>
+                <p className="text-sm text-gray-600">{item.description}</p>
+              </div>
+              <div className="flex space-x-2">
+                <button
+                  onClick={() => handleEdit(item)}
+                  className="text-blue-600 hover:text-blue-800"
+                  title="Edit"
+                >
+                  <Pencil size={18} />
+                </button>
+                <button
+                  onClick={() => setConfirmDeleteId(item.id)}
+                  className="text-red-600 hover:text-red-800"
+                  title="Delete"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Add/Edit Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/10 backdrop-blur-sm">
+          <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-lg relative">
+            <button
+              onClick={() => setModalOpen(false)}
+              className="absolute top-2 right-2 text-gray-600 hover:text-red-600"
+            >
+              <X size={20} />
+            </button>
+            <h2 className="text-xl font-semibold mb-4">
+              {editingId ? 'Edit Livestock' : 'Add Livestock'}
+            </h2>
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <input
+                type="text"
+                placeholder="Animal Type"
+                value={formData.animalType}
+                onChange={(e) =>
+                  setFormData({ ...formData, animalType: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+                required
+              />
+              <input
+                type="number"
+                placeholder="Quantity"
+                value={formData.quantity}
+                onChange={(e) =>
+                  setFormData({ ...formData, quantity: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+                required
+              />
+              <textarea
+                placeholder="Description"
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+              />
+              <button
+                type="submit"
+                className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 flex items-center gap-2"
+              >
+                <PlusCircle size={18} />
+                {editingId ? 'Update' : 'Create'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {confirmDeleteId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+          <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-sm text-center">
+            <h2 className="text-lg font-semibold mb-4">
+              Confirm Deletion
+            </h2>
+            <p className="mb-4 text-gray-600">
+              Are you sure you want to delete this livestock entry?
+            </p>
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={() => handleDelete(confirmDeleteId)}
+                className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+              >
+                Yes, Delete
+              </button>
+              <button
+                onClick={() => setConfirmDeleteId(null)}
+                className="bg-gray-300 text-gray-800 px-4 py-2 rounded hover:bg-gray-400"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
-};
-
-// Modal Component
-const Modal = ({
-  title,
-  onCancel,
-  onConfirm,
-  confirmLabel,
-  children,
-}: {
-  title: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  confirmLabel: string;
-  children: React.ReactNode;
-}) => (
-  <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50">
-    <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-      <h2 className="text-xl font-semibold mb-4">{title}</h2>
-      {children}
-      <div className="flex justify-end space-x-2 mt-4">
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={onConfirm}
-          className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
-        >
-          {confirmLabel}
-        </button>
-      </div>
-    </div>
-  </div>
-);
-
-// Shared form input component
-const FormInputs = ({
-  state,
-  setState,
-}: {
-  state: { name: string; breed: string; description: string };
-  setState: (val: any) => void;
-}) => (
-  <>
-    <input
-      type="text"
-      placeholder="Name"
-      value={state.name}
-      onChange={e => setState({ ...state, name: e.target.value })}
-      className="w-full mb-3 px-3 py-2 border rounded focus:outline-none"
-    />
-    <input
-      type="text"
-      placeholder="Breed"
-      value={state.breed}
-      onChange={e => setState({ ...state, breed: e.target.value })}
-      className="w-full mb-3 px-3 py-2 border rounded focus:outline-none"
-    />
-    <textarea
-      placeholder="Description"
-      value={state.description}
-      onChange={e => setState({ ...state, description: e.target.value })}
-      className="w-full mb-3 px-3 py-2 border rounded resize-none focus:outline-none"
-      rows={3}
-    />
-  </>
-);
-
-export default LivestockDashboard;
+}
