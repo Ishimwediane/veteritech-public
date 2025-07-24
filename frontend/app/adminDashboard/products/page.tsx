@@ -3,6 +3,7 @@
 import React, { useState, useEffect, ChangeEvent } from 'react';
 import Sidebar from '@/app/components/Sidebar';
 import { Menu, PlusCircle, X, Pencil, Trash2, Star } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 
 interface Product {
   id: number;
@@ -122,7 +123,7 @@ export default function ProductsPage() {
     setSuccessMsg('');
 
     if (!newProduct.name || !photoFile) {
-      setErrorMsg('Product name and photo are required');
+      toast.error('Product name and photo are required');
       return;
     }
 
@@ -150,11 +151,12 @@ export default function ProductsPage() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Product creation failed');
+        toast.error(result.message || 'Product creation failed');
+        return;
       }
 
       setProducts([...products, result.data]);
-      setSuccessMsg('✅ Product added successfully!');
+      toast.success('✅ Product added successfully!');
       setNewProduct({
         name: '',
         description: '',
@@ -166,11 +168,9 @@ export default function ProductsPage() {
       });
       setPhotoFile(null);
       setIsModalOpen(false);
-
-      setTimeout(() => setSuccessMsg(''), 4000);
     } catch (error) {
       console.error('Add product error:', error);
-      setErrorMsg('❌ Could not add product. Try again.');
+      toast.error('❌ Could not add product. Try again.');
     } finally {
       setLoading(false);
     }
@@ -203,13 +203,13 @@ export default function ProductsPage() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to delete product');
+        toast.error(result.message || 'Failed to delete product');
+        return;
       }
       setProducts(products.filter((p) => p.id !== id));
-      setSuccessMsg('🗑️ Product deleted successfully!');
-      setTimeout(() => setSuccessMsg(''), 4000);
-    } catch (error) {
-      setErrorMsg('❌ Could not delete product. Try again.');
+      toast.success('Product deleted successfully!');
+    } catch (err: any) {
+      toast.error(err.message || '❌ Failed to delete product.');
     } finally {
       setLoading(false);
     }
@@ -247,16 +247,17 @@ export default function ProductsPage() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to update product');
+        toast.error(result.message || 'Failed to update product');
+        return;
       }
       setProducts(products.map((p) => (p.id === editProduct.id ? result.data : p)));
-      setSuccessMsg('✏️ Product updated successfully!');
+      toast.success('✏️ Product updated successfully!');
       setIsEditModalOpen(false);
       setEditProduct(null);
       setEditPhotoFile(null);
-      setTimeout(() => setSuccessMsg(''), 4000);
     } catch (error) {
-      setErrorMsg('❌ Could not update product. Try again.');
+      console.error('Edit product error:', error);
+      toast.error('❌ Could not update product. Try again.');
     } finally {
       setLoading(false);
     }
