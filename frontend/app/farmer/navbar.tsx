@@ -70,7 +70,7 @@ export default function Header() {
 
               <div className="border-t" />
 
-              <Link href="/farmer/allVet" className="block px-4 py-3 hover:bg-amber-50 hover:text-amber-700">
+              <Link href="/vets" className="block px-4 py-3 hover:bg-amber-50 hover:text-amber-700">
                 <p className="font-medium">All Vets</p>
                 <p className="text-sm text-gray-600">Browse every vetted professional on our platform.</p>
               </Link>
@@ -83,9 +83,9 @@ export default function Header() {
           </div>
 
           {/* static links */}
-          <Link href="/farmer/products" className="hover:text-amber-400 transition-colors">Products</Link>
+          <Link href="/product" className="hover:text-amber-400 transition-colors">Products</Link>
           <Link href="/blogs"   className="hover:text-amber-400 transition-colors">Reports</Link>
-          <Link href="/farmer/messages" className="hover:text-amber-400 transition-colors">Messages</Link>
+          <Link href="/contact" className="hover:text-amber-400 transition-colors">Messages</Link>
           <Link href="/farmer"  className="hover:text-amber-400 transition-colors">My farming</Link>
 
           {/* search */}

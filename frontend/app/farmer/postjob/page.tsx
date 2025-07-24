@@ -34,13 +34,9 @@ export default function HireVetPage() {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const res = await fetch('https://veteritech.onrender.com/jobs/jobs', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
       const result = await res.json();
@@ -143,7 +139,7 @@ export default function HireVetPage() {
                   className="flex-1 px-4 py-2 border rounded-md placeholder-gray-500 focus:outline-none"
                 />
                 <input
-                  name="animal"
+                  name="animalType"
                   required
                   placeholder="Animal Type"
                   className="flex-1 px-4 py-2 border rounded-md placeholder-gray-500 focus:outline-none"
