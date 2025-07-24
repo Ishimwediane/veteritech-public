@@ -13,7 +13,7 @@ router.delete('/jobs/:id', authenticated, deleteJob);
 router.patch('/jobs/:id/status', authenticated, updateJobStatus);
 router.post('/jobs/:id/save', authenticated, saveJob);
 router.delete('/jobs/:id/save', authenticated, unsaveJob);
-router.get('/pendingjobs', authenticated, getPendingJobs);
-router.get('/completedjobs', authenticated, getCompletedJobs);
+router.get('/pendingjobs',  getPendingJobs);
+router.get('/completedjobs', getCompletedJobs);
 
 export default router; 
