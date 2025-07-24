@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { FcGoogle } from 'react-icons/fc';
@@ -48,7 +48,7 @@ const LoginPage = () => {
   };
 
   const handleGoogleSignIn = () => {
-    console.log('Logging in with Google...');
+    window.location.href = 'https://veteritech.onrender.com/auth/google?redirect=true';
   };
 
   return (
