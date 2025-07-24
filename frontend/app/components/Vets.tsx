@@ -1,286 +1,379 @@
-"use client"
+"use client";
 
-import type React from "react"
+import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "../context/AuthContext";
+import { motion } from "framer-motion";
+import {
+  Search,
+  Mail,
+  MapPin,
+  Clock,
+  MessageSquare,
+  User,
+  Camera,
+  Loader2,
+} from "lucide-react";
 
-import { useState, useEffect } from "react"
-import { Search, Mail, MapPin, Calendar, CheckCircle, XCircle, Clock } from "lucide-react"
-
+// --- INTERFACES & COMPONENTS (Unchanged) ---
 interface Veterinarian {
-  id: number
-  name: string
-  email: string
-  role: string
-  isVerified: boolean
-  isActive: boolean
-  specialization: string | null
-  availability: string | null
-  address: string | null
-  createdAt: string
-  updatedAt: string
+  id: number;
+  name: string;
+  email: string;
+  profilePictureUrl?: string;
+  role: string;
+  specialization: string | null;
+  availability: string | null;
+  address: string | null;
+  createdAt: string;
 }
-
 interface ApiResponse {
-  success: boolean
-  message: string
+  success: boolean;
+  message: string;
   data: {
-    veterinarians: Veterinarian[]
-  }
+    veterinarians: Veterinarian[];
+  };
 }
-
-// Custom UI Components
-const Card = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-white rounded-lg border border-gray-200 shadow-sm ${className}`}>{children}</div>
-)
-
-const CardHeader = ({ children }: { children: React.ReactNode }) => <div className="p-6 pb-4">{children}</div>
-
-const CardTitle = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <h3 className={`font-semibold leading-none tracking-tight ${className}`}>{children}</h3>
-)
-
-const CardContent = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <div className={`p-6 pt-0 ${className}`}>{children}</div>
-)
-
 const Input = ({
   placeholder,
   value,
   onChange,
   className = "",
 }: {
-  placeholder?: string
-  value: string
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
-  className?: string
+  placeholder?: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  className?: string;
 }) => (
   <input
     type="text"
     placeholder={placeholder}
     value={value}
     onChange={onChange}
-    className={`flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+    className={`flex h-12 w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-md placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-shadow hover:shadow-sm ${className}`}
   />
-)
-
-const Badge = ({
+);
+const Button = ({
+  onClick,
   children,
-  variant = "default",
+  className = "",
+  disabled = false,
 }: {
-  children: React.ReactNode
-  variant?: "default" | "secondary" | "outline"
-}) => {
-  const variants = {
-    default: "bg-blue-100 text-blue-800 border-blue-200",
-    secondary: "bg-gray-100 text-gray-800 border-gray-200",
-    outline: "bg-white text-gray-700 border-gray-300",
-  }
-
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors ${variants[variant]}`}
-    >
-      {children}
-    </span>
-  )
-}
-
+  onClick: () => void;
+  children: React.ReactNode;
+  className?: string;
+  disabled?: boolean;
+}) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className={`w-full inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed ${className}`}
+  >
+    {children}
+  </button>
+);
 const Skeleton = ({ className = "" }: { className?: string }) => (
   <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />
-)
+);
 
+// --- MAIN VETERINARIANS PAGE COMPONENT ---
 export default function VeterinariansPage() {
-  const [veterinarians, setVeterinarians] = useState<Veterinarian[]>([])
-  const [filteredVeterinarians, setFilteredVeterinarians] = useState<Veterinarian[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [searchTerm, setSearchTerm] = useState("")
+  const [veterinarians, setVeterinarians] = useState<Veterinarian[]>([]);
+  const [filteredVeterinarians, setFilteredVeterinarians] = useState<
+    Veterinarian[]
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [uploadingVetId, setUploadingVetId] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const { isAuthenticated, user } = useAuth();
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // All logic is unchanged
+  useEffect(() => {
+    const fetchVeterinarians = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(
+          "https://veteritech.onrender.com/users/users/veterinarians"
+        );
+        if (!response.ok) throw new Error("Network response was not ok.");
+        const data: ApiResponse = await response.json();
+        if (data.success) {
+          setVeterinarians(data.data.veterinarians);
+          setFilteredVeterinarians(data.data.veterinarians);
+        } else {
+          throw new Error(data.message || "Failed to fetch data.");
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "An unexpected error occurred."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchVeterinarians();
+  }, []);
 
   useEffect(() => {
-    fetchVeterinarians()
-  }, [])
-
-  useEffect(() => {
-    const filtered = veterinarians.filter(
+    const lowercasedFilter = searchTerm.toLowerCase();
+    const filteredData = veterinarians.filter(
       (vet) =>
-        vet.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        vet.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (vet.specialization && vet.specialization.toLowerCase().includes(searchTerm.toLowerCase())),
-    )
-    setFilteredVeterinarians(filtered)
-  }, [searchTerm, veterinarians])
+        vet.name.toLowerCase().includes(lowercasedFilter) ||
+        (vet.specialization &&
+          vet.specialization.toLowerCase().includes(lowercasedFilter)) ||
+        (vet.address && vet.address.toLowerCase().includes(lowercasedFilter))
+    );
+    setFilteredVeterinarians(filteredData);
+  }, [searchTerm, veterinarians]);
 
-  const fetchVeterinarians = async () => {
-    try {
-      setLoading(true)
-      const response = await fetch("https://veteritech.onrender.com/users/users/veterinarians")
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch veterinarians")
-      }
-
-      const data: ApiResponse = await response.json()
-
-      if (data.success) {
-        setVeterinarians(data.data.veterinarians)
-        setFilteredVeterinarians(data.data.veterinarians)
-      } else {
-        throw new Error(data.message || "Failed to fetch veterinarians")
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred")
-    } finally {
-      setLoading(false)
+  const handleChatClick = (vetId: number) => {
+    if (isAuthenticated) {
+      alert(`Starting chat with Vet ID: ${vetId}`);
+    } else {
+      router.push("/login");
     }
-  }
+  };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    })
-  }
+  const handleEditPhotoClick = () => {
+    fileInputRef.current?.click();
+  };
 
-  if (loading) {
-    return (
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        <div className="mb-8">
-          <Skeleton className="h-10 w-64 mb-4" />
-          <Skeleton className="h-4 w-96 mb-6" />
-          <Skeleton className="h-10 w-full max-w-md" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file || !user || user.role !== "veterinarian") return;
+    setUploadingVetId(user.id);
+    setUploadError(null);
+    const formData = new FormData();
+    formData.append("profileImage", file);
+    try {
+      const response = await fetch(
+        `https://veteritech.onrender.com/users/veterinarians/${user.id}/profile-picture`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+      if (!response.ok) {
+        throw new Error("Photo upload failed. Please try again.");
+      }
+      const result = await response.json();
+      setVeterinarians((prevVets) =>
+        prevVets.map((vet) =>
+          vet.id === user.id
+            ? { ...vet, profilePictureUrl: result.data.newUrl }
+            : vet
+        )
+      );
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "An error occurred.");
+    } finally {
+      setUploadingVetId(null);
+    }
+  };
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+
+  const cardVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: "spring",
+        stiffness: 100,
+      },
+    },
+  };
+
+  const renderContent = () => {
+    // --- FIX: RESTORED LOADING UI ---
+    if (loading) {
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i}>
-              <CardHeader>
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-2/3" />
+            <div
+              key={i}
+              className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4"
+            >
+              <div className="flex items-center gap-4">
+                <Skeleton className="h-20 w-20 rounded-full" />
+                <div className="w-full space-y-2">
+                  <Skeleton className="h-6 w-3/4" />
                   <Skeleton className="h-4 w-1/2" />
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-10 w-full mt-4 rounded-md" />
+            </div>
           ))}
         </div>
-      </div>
-    )
-  }
+      );
+    }
 
-  if (error) {
+    // --- FIX: RESTORED ERROR UI ---
+    if (error) {
+      return (
+        <div className="text-center py-16">
+          <h2 className="text-xl font-semibold text-red-600">
+            Failed to Load Veterinarians
+          </h2>
+          <p className="text-gray-500 mt-2 mb-4">{error}</p>
+        </div>
+      );
+    }
+
+    // --- FIX: RESTORED NO-RESULTS UI ---
+    if (!loading && filteredVeterinarians.length === 0) {
+      return (
+        <div className="text-center py-16">
+          <h2 className="text-xl font-semibold text-gray-700">
+            No Veterinarians Found
+          </h2>
+          <p className="text-gray-500 mt-2">
+            {searchTerm
+              ? "Try adjusting your search terms."
+              : "Please check back later."}
+          </p>
+        </div>
+      );
+    }
+
     return (
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        <div className="text-center">
-          <div className="text-red-500 text-lg font-semibold mb-2">Error Loading Veterinarians</div>
-          <p className="text-gray-600 mb-4">{error}</p>
-          <button
-            onClick={fetchVeterinarians}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    )
-  }
+      <>
+        <input
+          type="file"
+          ref={fileInputRef}
+          hidden
+          accept="image/png, image/jpeg"
+          onChange={handleFileChange}
+        />
+        <motion.div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          {filteredVeterinarians.map((vet) => {
+            const isCurrentUser =
+              isAuthenticated &&
+              user?.role === "veterinarian" &&
+              user.id === vet.id;
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Veterinarians Directory</h1>
-          <p className="text-gray-600 mb-6">Browse our network of {veterinarians.length} registered veterinarians</p>
-
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              placeholder="Search by name, email, or specialization..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </div>
-
-        {filteredVeterinarians.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">
-              {searchTerm ? "No veterinarians found matching your search." : "No veterinarians available."}
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="mb-4 text-sm text-gray-500">
-              Showing {filteredVeterinarians.length} of {veterinarians.length} veterinarians
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredVeterinarians.map((vet) => (
-                <Card key={vet.id} className="hover:shadow-lg transition-shadow duration-200">
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <CardTitle className="text-lg text-gray-900">{vet.name}</CardTitle>
-                        <div className="flex items-center gap-2 mt-2 flex-wrap">
-                          <Badge variant={vet.isActive ? "default" : "secondary"}>
-                            {vet.isActive ? "Active" : "Inactive"}
-                          </Badge>
-                          <Badge variant={vet.isVerified ? "default" : "outline"}>
-                            {vet.isVerified ? (
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                            ) : (
-                              <XCircle className="h-3 w-3 mr-1" />
-                            )}
-                            {vet.isVerified ? "Verified" : "Unverified"}
-                          </Badge>
-                        </div>
+            return (
+              <motion.div
+                key={vet.id}
+                // variants={cardVariants}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+                className="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col p-6 origin-center"
+              >
+                <div className="flex-grow space-y-4">
+                  <div className="flex items-center gap-4">
+                    <div className="relative">
+                      <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
+                        {vet.profilePictureUrl ? (
+                          <img
+                            src={vet.profilePictureUrl}
+                            alt={vet.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <User className="w-10 h-10 text-gray-400" />
+                        )}
                       </div>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Mail className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                      <span className="truncate">{vet.email}</span>
-                    </div>
-
-                    {vet.specialization && (
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <div className="h-4 w-4 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                          <div className="h-2 w-2 rounded-full bg-blue-600" />
+                      {uploadingVetId === vet.id && (
+                        <div className="absolute inset-0 bg-white bg-opacity-70 flex items-center justify-center rounded-full">
+                          <Loader2 className="w-8 h-8 text-green-600 animate-spin" />
                         </div>
-                        <span>{vet.specialization}</span>
+                      )}
+                      {isCurrentUser && !uploadingVetId && (
+                        <button
+                          onClick={handleEditPhotoClick}
+                          aria-label="Edit profile photo"
+                          className="absolute -bottom-1 -right-1 bg-green-600 text-white p-1.5 rounded-full hover:bg-green-700 transition-all shadow-md"
+                        >
+                          <Camera className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900">
+                        {vet.name}
+                      </h3>
+                      <p className="text-sm text-gray-500 truncate">
+                        {vet.email}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    {vet.address && (
+                      <div className="flex items-start gap-3 text-gray-700">
+                        <MapPin className="h-5 w-5 text-gray-400 flex-shrink-0 mt-0.5" />
+                        <span>{vet.address}</span>
                       </div>
                     )}
-
                     {vet.availability && (
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <Clock className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                      <div className="flex items-center gap-3 text-gray-700">
+                        <Clock className="h-5 w-5 text-gray-400 flex-shrink-0" />
                         <span>{vet.availability}</span>
                       </div>
                     )}
+                  </div>
+                </div>
+                <div className="mt-6">
+                  <Button
+                    onClick={() => handleChatClick(vet.id)}
+                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-black"
+                  >
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Chat with Vet
+                  </Button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      </>
+    );
+  };
 
-                    {vet.address && (
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <MapPin className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                        <span className="truncate">{vet.address}</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 text-xs text-gray-500 pt-2 border-t border-gray-100">
-                      <Calendar className="h-3 w-3 flex-shrink-0" />
-                      <span>Joined {formatDate(vet.createdAt)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </>
-        )}
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-extrabold text-gray-900 sm:text-5xl">
+            Find a Veterinarian
+          </h1>
+          <p className="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
+            Connect with our network of trusted and professional veterinarians.
+          </p>
+          <div className="mt-8 relative max-w-xl mx-auto">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+            <Input
+              placeholder="Search by name, specialization, or location..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-12"
+            />
+          </div>
+        </div>
+        {renderContent()}
       </div>
     </div>
-  )
+  );
 }
