@@ -108,7 +108,7 @@ app.use('/testimonies', testimonyRoute);
 app.use('/team', teamRoute);
 app.use('/faqs', faqRoute);
 app.use('/livestock', livestockRoute);
-app.use(vetRatingRoute);
+app.use('/',vetRatingRoute);
 
 // ✅ ERROR HANDLER
 app.use(errorHandler);
