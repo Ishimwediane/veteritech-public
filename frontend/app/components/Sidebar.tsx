@@ -18,7 +18,7 @@ const menuItems = [
   { icon: <Users />, label: 'Users', href: '../../adminDashboard/users' },
   { icon: <BarChart />, label: 'Reports', href: '../../adminDashboard/reports' },
   { icon: <PackageCheck />, label: 'products', href: '../../adminDashboard/products' },
-
+  { icon: <FileText />, label: 'Jobs', href: '../../adminDashboard/jobs' },
 ];
 
 export default function Sidebar() {
