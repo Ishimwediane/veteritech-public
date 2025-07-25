@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FiSearch, FiMessageCircle, FiAlertTriangle } from 'react-icons/fi';
 import Link from 'next/link';
-import { io, Socket } from 'socket.io-client';
 import { getSocket, disconnectSocket } from '@/utils/socket';
 import axios from 'axios';
 import toast, { Toaster } from 'react-hot-toast';
@@ -45,6 +44,7 @@ const MessagesPage: React.FC = () => {
   const [reportText, setReportText] = useState('');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reportingUser, setReportingUser] = useState<User | null>(null);
+  const toastIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const authToken = localStorage.getItem('authToken');
@@ -74,54 +74,28 @@ const MessagesPage: React.FC = () => {
       });
   }, [activeChatId, token]);
 
-
-
-
-
-  useEffect(() => {
-  if (!token || !activeChatId) return;
-
-  const socket = getSocket(token);
-  const currentSession = conversations.find((c) => c.id === activeChatId);
-  if (!currentSession) return;
-
-  const roomPayload = {
-    farmerId: currentSession.farmer.id,
-    veterinarianId: currentSession.veterinarian.id,
-  };
-
-  socket.emit('joinChat', roomPayload);
-
-  const handleIncomingMessage = (msg: ChatMessage) => {
-    setMessages(prev => [...prev, msg]);
-  };
-
-  socket.on('chatMessage', handleIncomingMessage);
-
-  return () => {
-    socket.off('chatMessage', handleIncomingMessage);
-    disconnectSocket();
-  };
-}, [token, activeChatId, conversations]);
-
-
-
-
   useEffect(() => {
     if (!token || !activeChatId) return;
+
     const socket = getSocket(token);
+    const currentSession = conversations.find((c) => c.id === activeChatId);
+    if (!currentSession) return;
 
-    socket.on('chatMessage', (msg) => {
+    const roomPayload = {
+      farmerId: currentSession.farmer.id,
+      veterinarianId: currentSession.veterinarian.id,
+    };
+
+    socket.emit('joinChat', roomPayload);
+
+    const handleIncomingMessage = (msg: ChatMessage) => {
       setMessages(prev => [...prev, msg]);
-    });
+    };
 
-    socket.emit('joinChat', {
-      farmerId: conversations.find((c) => c.id === activeChatId)?.farmer.id,
-      veterinarianId: conversations.find((c) => c.id === activeChatId)?.veterinarian.id,
-    });
+    socket.on('chatMessage', handleIncomingMessage);
 
     return () => {
-      socket.off('chatMessage');
+      socket.off('chatMessage', handleIncomingMessage);
       disconnectSocket();
     };
   }, [token, activeChatId, conversations]);
@@ -153,53 +127,41 @@ const MessagesPage: React.FC = () => {
     setNewMessage('');
   };
 
+  const handleReportUser = async () => {
+    if (!reportingUser || !token || !reportText.trim()) {
+      toast.error('Missing required info for report.');
+      return;
+    }
 
+    if (toastIdRef.current) return;
 
-  const toastIdRef = useRef<string | null>(null); // <-- Add this at the top of your component
+    const toastId = toast.loading('Submitting report...');
+    toastIdRef.current = toastId;
 
-const handleReportUser = async () => {
-  if (!reportingUser || !token || !reportText.trim()) {
-    toast.error('Missing required info for report.');
-    return;
-  }
-
-  // ✅ Prevent duplicate submission
-  if (toastIdRef.current) return;
-
-  const toastId = toast.loading('Submitting report...');
-  toastIdRef.current = toastId;
-
-  try {
-    await axios.post(
-      `https://veteritech.onrender.com/users/users/${reportingUser.id}/report`,
-      {
-        reportedUserId: reportingUser.id,
-        reason: 'Violation',
-        description: reportText.trim(),
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
+    try {
+      await axios.post(
+        `https://veteritech.onrender.com/users/users/${reportingUser.id}/report`,
+        {
+          reportedUserId: reportingUser.id,
+          reason: 'Violation',
+          description: reportText.trim(),
         },
-      }
-    );
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
 
-    toast.success(`User ${reportingUser.name} has been reported. Thank you.`, {
-      id: toastId,
-    });
-  } catch (error: any) {
-    const message = error.response?.data?.message || 'Failed to submit report.';
-    toast.error(message, { id: toastId });
-  } finally {
-    toastIdRef.current = null; // reset after complete
-    setIsReportModalOpen(false);
-    setReportText('');
-    setReportingUser(null);
-  }
-};
-
-
-
+      toast.success(`User ${reportingUser.name} has been reported. Thank you.`, { id: toastId });
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Failed to submit report.';
+      toast.error(message, { id: toastId });
+    } finally {
+      toastIdRef.current = null;
+      setIsReportModalOpen(false);
+      setReportText('');
+      setReportingUser(null);
+    }
+  };
 
   const filteredConversations = conversations.filter((conv) => {
     const vetName = conv.veterinarian?.name?.toLowerCase() || '';
@@ -232,7 +194,7 @@ const handleReportUser = async () => {
               {['all', 'unread'].map((f) => (
                 <button
                   key={f}
-                  onClick={() => setFilter(f as any)}
+                  onClick={() => setFilter(f as 'all' | 'unread')}
                   className={`px-3 py-1 rounded-full text-sm font-medium transition ${
                     filter === f
                       ? 'bg-green-950 text-white'
