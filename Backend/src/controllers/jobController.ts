@@ -17,8 +17,8 @@ function formatJob(job: any) {
 export const createJob = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!user || user.role !== 'farmer') {
-      return res.status(403).json({ success: false, message: 'Only farmers can post jobs' });
+    if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
+      return res.status(403).json({ success: false, message: 'Only farmers or admins can post jobs' });
     }
     const { title, description, location, contact, animal } = req.body;
     if (!title || !description || !location || !contact || !animal) {
@@ -51,15 +51,15 @@ export const getAllJobs = async (req: Request, res: Response) => {
 export const updateJob = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!user || user.role !== 'farmer') {
-      return res.status(403).json({ success: false, message: 'Only farmers can update jobs' });
+    if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
+      return res.status(403).json({ success: false, message: 'Only farmers or admins can update jobs' });
     }
     const jobId = Number(req.params.id);
     const job = await jobService.getById(jobId);
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
-    if (job.postedBy !== user.id) {
+    if (job.postedBy !== user.id && user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'You can only update your own jobs' });
     }
     const { title, description, location, contact, animal } = req.body;
@@ -74,8 +74,8 @@ export const updateJob = async (req: Request, res: Response) => {
 export const updateJobStatus = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!user || user.role !== 'farmer') {
-      return res.status(403).json({ success: false, message: 'Only farmers can update job status' });
+    if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
+      return res.status(403).json({ success: false, message: 'Only farmers or admins can update job status' });
     }
     const jobId = Number(req.params.id);
     const { status } = req.body;
@@ -86,7 +86,7 @@ export const updateJobStatus = async (req: Request, res: Response) => {
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
-    if (job.postedBy !== user.id) {
+    if (job.postedBy !== user.id && user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'You can only update your own jobs' });
     }
     await jobService.update(jobId, { status });
@@ -143,15 +143,15 @@ export const unsaveJob = async (req: Request, res: Response) => {
 export const deleteJob = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!user || user.role !== 'farmer') {
-      return res.status(403).json({ success: false, message: 'Only farmers can delete jobs' });
+    if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
+      return res.status(403).json({ success: false, message: 'Only farmers or admins can delete jobs' });
     }
     const jobId = Number(req.params.id);
     const job = await jobService.getById(jobId);
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
-    if (job.postedBy !== user.id) {
+    if (job.postedBy !== user.id && user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'You can only delete your own jobs' });
     }
     await jobService.delete(jobId);
