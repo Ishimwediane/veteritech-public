@@ -60,7 +60,7 @@ const Hero = () => {
         >
           <Link
             href="/login"
-            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
+            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-amber-700 transition-colors"
           >
             Get Started
           </Link>
@@ -327,7 +327,7 @@ const FeaturedProducts = () => {
         <div className="text-center mt-12">
           <a
             href="/product"
-            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
+            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-amber-700 transition-colors"
           >
             View More
           </a>
@@ -518,7 +518,7 @@ const FindVeterinary = () => (
       </p>
       <Link
         href="/vets"
-        className="px-10 py-4 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors text-lg"
+        className="px-10 py-4 bg-amber-500 text-white font-bold rounded-full hover:bg-amber-700 transition-colors text-lg"
       >
         Find Vets
       </Link>
