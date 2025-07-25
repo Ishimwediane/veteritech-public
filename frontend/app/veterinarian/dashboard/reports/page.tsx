@@ -27,7 +27,7 @@ const initialFormData = {
   vaccination: '',
 };
 
-const API_URL = 'https://veteritech.onrender.com/reports/reports';
+const API_URL = 'https://veteritech.onrender.com/reports/myreports';
 
 const ReportsPage = () => {
   const [reports, setReports] = useState<Report[]>([]);

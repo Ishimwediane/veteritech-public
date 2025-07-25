@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../../components/Sidebar';
-import { Menu, Pencil, Trash2, X } from 'lucide-react';
+import { Menu, Pencil, Trash2, X, MoreVertical } from 'lucide-react';
 
 interface User {
   id: number;
@@ -26,7 +26,10 @@ export default function UsersPage() {
   const [isAddMode, setIsAddMode] = useState(false);
   const [roleFilter, setRoleFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [password, setPassword] = useState(''); // <-- Add password state
   const USERS_PER_PAGE = 16;
+  const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
+  const [deactivatingId, setDeactivatingId] = useState<number | null>(null);
 
   const baseUrl = 'https://veteritech.onrender.com';
 
@@ -70,6 +73,7 @@ export default function UsersPage() {
   };
   const openAddModal = () => {
     setEditUser({ id: 0, name: '', email: '', role: 'user', isActive: true, isVerified: false });
+    setPassword(''); // Reset password field
     setEditError('');
     setEditSuccess('');
     setIsEditModalOpen(true);
@@ -85,7 +89,7 @@ export default function UsersPage() {
       const token = localStorage.getItem('authToken');
       let response, result;
       if (isAddMode) {
-        response = await fetch(`${baseUrl}/users/users`, {
+        response = await fetch(`${baseUrl}/users/admin/users`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -94,6 +98,7 @@ export default function UsersPage() {
           body: JSON.stringify({
             name: editUser.name,
             email: editUser.email,
+            password: password || 'Veteritech@123', // Use default if empty
             role: editUser.role,
             isActive: editUser.isActive,
             isVerified: editUser.isVerified,
@@ -103,7 +108,7 @@ export default function UsersPage() {
         if (!response.ok || !result.success) {
           throw new Error(result.message || 'Failed to add user');
         }
-        setUsers([...users, result.data || { ...editUser, id: result.data?.id || Math.random() }]);
+        setUsers([...users, result.data.user || { ...editUser, id: result.data?.user?.id || Math.random() }]);
         setEditSuccess('✅ User added successfully!');
       } else {
         response = await fetch(`${baseUrl}/users/users/${editUser.id}`, {
@@ -159,6 +164,33 @@ export default function UsersPage() {
       setError(err.message || '❌ Failed to delete user.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeactivateUser = async (id: number, isActive: boolean) => {
+    setDeactivatingId(id);
+    try {
+      setError('');
+      const token = localStorage.getItem('authToken');
+      const url = isActive
+        ? `${baseUrl}/users/users/${id}/deactivate`
+        : `${baseUrl}/users/users/${id}/activate`;
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to update user status');
+      }
+      setUsers(users.map((u) => (u.id === id ? { ...u, isActive: !isActive } : u)));
+    } catch (err: any) {
+      setError(err.message || '❌ Failed to update user status.');
+    } finally {
+      setDeactivatingId(null);
+      setMenuOpenId(null);
     }
   };
 
@@ -224,21 +256,39 @@ export default function UsersPage() {
                          key={user.id}
                          className="bg-white rounded-xl shadow-md hover:shadow-2xl transition-all duration-200 transform hover:scale-105 active:scale-100 p-5 flex flex-col relative cursor-pointer"
                        >
-                         <div className="absolute top-2 right-2 flex gap-2 z-10">
+                         <div className="absolute top-2 right-2 z-10">
                            <button
-                             onClick={() => openEditModal(user)}
+                             onClick={() => setMenuOpenId(menuOpenId === user.id ? null : user.id)}
                              className="p-1 rounded-full hover:bg-green-100 text-green-700"
-                             title="Edit"
+                             title="Options"
                            >
-                             <Pencil size={18} />
+                             <MoreVertical size={20} />
                            </button>
-                           <button
-                             onClick={() => handleDeleteUser(user.id)}
-                             className="p-1 rounded-full hover:bg-green-100 text-green-700"
-                             title="Delete"
-                           >
-                             <Trash2 size={18} />
-                           </button>
+                           {menuOpenId === user.id && (
+                             <div className="absolute right-0 mt-2 w-36 bg-white rounded-md shadow-lg py-2 z-50 border border-gray-200">
+                               <button
+                                 className="block w-full text-left px-4 py-2 text-sm hover:bg-green-50 text-green-900"
+                                 onClick={() => { setMenuOpenId(null); openEditModal(user); }}
+                               >
+                                 Edit
+                               </button>
+                               <button
+                                 className="block w-full text-left px-4 py-2 text-sm hover:bg-red-50 text-red-700"
+                                 onClick={() => { setMenuOpenId(null); handleDeleteUser(user.id); }}
+                               >
+                                 Delete
+                               </button>
+                               <button
+                                 className={`block w-full text-left px-4 py-2 text-sm rounded-md transition-colors duration-150 ${user.isActive ? 'hover:bg-yellow-50 text-yellow-700' : 'hover:bg-green-50 text-green-700'}`}
+                                 onClick={() => handleDeactivateUser(user.id, !!user.isActive)}
+                                 disabled={deactivatingId === user.id}
+                               >
+                                 {deactivatingId === user.id
+                                   ? (user.isActive ? 'Deactivating...' : 'Activating...')
+                                   : user.isActive ? 'Deactivate' : 'Activate'}
+                               </button>
+                             </div>
+                           )}
                          </div>
                          <div className="mb-2 text-xs text-gray-400">ID: {user.id}</div>
                          <div className="font-bold text-green-900 text-lg mb-1">{user.name}</div>
@@ -296,6 +346,15 @@ export default function UsersPage() {
                   onChange={(e) => setEditUser({ ...editUser, email: e.target.value })}
                   className="p-2 border rounded text-gray-800 placeholder-gray-600"
                 />
+                {isAddMode && (
+                  <input
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className="p-2 border rounded text-gray-800 placeholder-gray-600"
+                  />
+                )}
                 <select
                   value={editUser.role}
                   onChange={(e) => setEditUser({ ...editUser, role: e.target.value })}

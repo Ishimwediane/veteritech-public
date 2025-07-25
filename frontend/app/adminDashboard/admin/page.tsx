@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Edit, Trash2, Plus } from "lucide-react";
+import { Toaster, toast } from 'react-hot-toast';
 
 // Type definitions
 interface Testimony {
@@ -266,6 +267,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-screen bg-gray-100">
+      <Toaster position="top-right" />
       <Sidebar />
       {/* Main Content */}
       <div className="flex-1 flex flex-col">

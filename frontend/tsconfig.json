@@ -20,7 +20,8 @@
     ],
     "paths": {
       "@/*": ["./*"]
-    }
+    },
+    
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/components/navlinks/VeterinarianNavLinks", "app/components/navlinks/VeterinarianNavLinks"],
   "exclude": ["node_modules"]
