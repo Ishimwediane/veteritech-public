@@ -6,6 +6,7 @@ import { useCart } from './CartContext';
 
 
 export interface User {
+  id(id: any): unknown;
   _id: string; 
   name: string;
   email: string;

@@ -246,14 +246,28 @@ export default function VeterinariansPage() {
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
-    if (!file || !user || user.role !== "veterinarian") return;
-    setUploadingVetId(user.id);
+    // Guard against missing file, user, incorrect role, or missing user ID
+    if (!file || !user || user.role !== "veterinarian" || user.id == null) {
+      return;
+    }
+
+    // Safely parse the user ID, whatever its original type might be (string, number)
+    const userId = parseInt(String(user.id), 10);
+
+    // Guard against non-numeric IDs
+    if (isNaN(userId)) {
+      setUploadError("Invalid user ID.");
+      return;
+    }
+
+    setUploadingVetId(userId);
     setUploadError(null);
     const formData = new FormData();
     formData.append("profileImage", file);
+
     try {
       const response = await fetch(
-        `https://veteritech.onrender.com/users/veterinarians/${user.id}/profile-picture`,
+        `https://veteritech.onrender.com/users/veterinarians/${userId}/profile-picture`,
         {
           method: "POST",
           body: formData,
@@ -265,7 +279,7 @@ export default function VeterinariansPage() {
       const result = await response.json();
       setVeterinarians((prevVets) =>
         prevVets.map((vet) =>
-          vet.id === user.id
+          vet.id === userId
             ? { ...vet, profilePictureUrl: result.data.newUrl }
             : vet
         )
@@ -364,10 +378,17 @@ export default function VeterinariansPage() {
           animate="visible"
         >
           {filteredVeterinarians.map((vet) => {
-            const isCurrentUser =
+            let isCurrentUser = false;
+            if (
               isAuthenticated &&
               user?.role === "veterinarian" &&
-              user.id === vet.id;
+              user?.id != null
+            ) {
+              const currentUserId = parseInt(String(user.id), 10);
+              if (!isNaN(currentUserId) && currentUserId === vet.id) {
+                isCurrentUser = true;
+              }
+            }
 
             return (
               <motion.div
