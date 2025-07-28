@@ -15,10 +15,9 @@ import {
   Loader2,
   Star,
   ChevronDown,
-  X, // Import the 'X' icon for a clear button
+  X,
 } from "lucide-react";
 
-// --- INTERFACES & COMPONENTS (Unchanged) ---
 interface Veterinarian {
   id: number;
   name: string;
@@ -28,7 +27,7 @@ interface Veterinarian {
   specialization: string | null;
   availability: string | null;
   address: string | null;
-  rating: number | null; // Added for rating
+  rating: number | null;
   createdAt: string;
 }
 interface ApiResponse {
@@ -79,7 +78,6 @@ const Button = ({
 const Skeleton = ({ className = "" }: { className?: string }) => (
   <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />
 );
-
 
 const Dropdown = ({
   label,
@@ -157,7 +155,7 @@ export default function VeterinariansPage() {
         if (data.success) {
           const vetsWithRating = data.data.veterinarians.map((vet) => ({
             ...vet,
-            rating: Math.floor(Math.random() * 5) + 1, 
+            rating: Math.floor(Math.random() * 5) + 1,
           }));
           setVeterinarians(vetsWithRating);
           setFilteredVeterinarians(vetsWithRating);
@@ -451,13 +449,13 @@ export default function VeterinariansPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-extrabold text-gray-900 sm:text-5xl">
+          <h1 className="text-4xl font-extrabold text-black sm:text-5xl">
             Find a Veterinarian
           </h1>
-          <p className="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
+          <p className="mt-4 max-w-2xl mx-auto text-lg text-black">
             Connect with our network of trusted and professional veterinarians.
           </p>
         </div>
@@ -485,7 +483,7 @@ export default function VeterinariansPage() {
               value={specializationFilter}
               onChange={(e) => setSpecializationFilter(e.target.value)}
             />
-            {/* --- MODIFIED RATING FILTER SECTION --- */}
+
             <div className="flex items-center justify-center lg:justify-start space-x-3">
               <span className="text-md font-medium text-gray-700 shrink-0">
                 Rating:
@@ -517,7 +515,7 @@ export default function VeterinariansPage() {
                   );
                 })}
               </div>
-              {/* --- ADDED CLEAR BUTTON --- */}
+
               {ratingFilter > 0 && (
                 <button
                   onClick={() => setRatingFilter(0)}
