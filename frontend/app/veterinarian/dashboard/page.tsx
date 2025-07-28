@@ -56,6 +56,7 @@ const DashboardHome: React.FC = () => {
 
   const { user: currentUser } = useAuth();
 
+  // --- UPDATED useEffect ---
   useEffect(() => {
     const typedCurrentUser = currentUser as CurrentUser | null;
 
@@ -67,23 +68,36 @@ const DashboardHome: React.FC = () => {
       }
 
       setLoading(true);
-      setJobs([]); 
+      setJobs([]); // Clear previous jobs
       const token = typedCurrentUser.token;
       
       try {
-        let response;
         if (activeTab === 'Best Matches') {
           if (!typedCurrentUser.location) {
-              toast.error("Your profile location is missing. Showing all jobs.");
+            toast.error("Your profile location is missing. Showing all available jobs.");
           }
-          response = await axios.get(`${API_BASE_URL}/jobs/pendingjobs`, {
-            params: { location: typedCurrentUser.location || '' }, 
+          
+          // 1. Fetch ALL pending jobs from the backend
+          const response = await axios.get(`${API_BASE_URL}/jobs/pendingjobs`, {
             headers: { Authorization: `Bearer ${token}` },
           });
-          setJobs(response.data.jobs || []);
+
+          const allPendingJobs = response.data.jobs || [];
+          let matchedJobs = allPendingJobs;
+
+          // 2. If the user has a location, FILTER the jobs on the frontend
+          if (typedCurrentUser.location) {
+            const userLocation = typedCurrentUser.location.toLowerCase().trim();
+            matchedJobs = allPendingJobs.filter(job => 
+              job.location.toLowerCase().trim() === userLocation
+            );
+          }
+          
+          // 3. Set the state with the correctly filtered jobs
+          setJobs(matchedJobs);
 
         } else if (activeTab === 'Saved Jobs') {
-          response = await axios.get(`${API_BASE_URL}/jobs/mysavedjob`, {
+          const response = await axios.get(`${API_BASE_URL}/jobs/mysavedjob`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           setJobs(response.data.jobs || []);
@@ -190,7 +204,7 @@ const DashboardHome: React.FC = () => {
               ))
             ) : (
               <EmptyState 
-                message={activeTab === 'Saved Jobs' ? 'You have no saved jobs' : `No jobs found`}
+                message={activeTab === 'Saved Jobs' ? 'You have no saved jobs' : `No matching jobs found`}
                 details={activeTab === 'Saved Jobs' ? 'Jobs you save will appear here.' : 'Try checking back later or browse all jobs.'}
               />
             )}

@@ -36,23 +36,20 @@ export const VeterinarianNavbar = () => {
     <nav className="shadow-md bg-[#032E15]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <Link
-            href="/veterinarian/dashboard"
-            className="flex items-center text-white font-semibold text-lg gap-2"
-          >
-            <FaStethoscope className="text-amber-400 text-2xl" />
-            <span className="text-xl">Veterinarian Portal</span>
-          </Link>
+          {/* Logo */}
+        <h1 className="-ml-2 mr-10 text-3xl text-white md:text-4xl font-extrabold">
+          Veteri<span className="text-amber-500">Tech</span>
+        </h1>
 
          
           {isMounted && user ? (
             <div className="flex items-center space-x-6 relative">
-                  <Link href="/veterinarian/dashboard" className="text-green-200 hover:text-white text-sm font-medium transition-colors">Dashboard</Link>
-              <Link href="/veterinarian/dashboard/find-work" className="text-green-200 hover:text-white text-sm font-medium transition-colors">Find Work</Link>
-              <Link href="/veterinarian/dashboard/messages" className="text-green-200 hover:text-white text-sm font-medium transition-colors">Messages</Link>
-              <Link href="/veterinarian/dashboard/saved-jobs" className="text-green-200 hover:text-white text-sm font-medium transition-colors">Saved Jobs</Link>
-              <Link href="/veterinarian/dashboard/reports" className="text-green-200 hover:text-white text-sm font-medium transition-colors">Reports</Link>
-              <Link href="/veterinarian/dashboard/product" className="text-green-200 hover:text-white text-sm font-medium transition-colors">Product</Link>
+                  <Link href="/veterinarian/dashboard" className="text-green-200 hover:text-amber-500 text-sm font-medium transition-colors">Dashboard</Link>
+              <Link href="/veterinarian/dashboard/find-work" className="text-green-200 hover:text-amber-500 text-sm font-medium transition-colors">Find Work</Link>
+              <Link href="/veterinarian/dashboard/messages" className="text-green-200 hover:text-amber-500 text-sm font-medium transition-colors">Messages</Link>
+              <Link href="/veterinarian/dashboard/saved-jobs" className="text-green-200 hover:text-amber-500 text-sm font-medium transition-colors">Saved Jobs</Link>
+              <Link href="/veterinarian/dashboard/reports" className="text-green-200 hover:text-amber-500 text-sm font-medium transition-colors">Reports</Link>
+              <Link href="/veterinarian/dashboard/product" className="text-green-200 hover:text-amber-500 text-sm font-medium transition-colors">Product</Link>
 
               <div className="relative">
                 <button

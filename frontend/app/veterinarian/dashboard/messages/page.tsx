@@ -49,19 +49,19 @@ const ConfirmationModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-white bg-opacity-10 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
         <div className="flex items-center mb-4">
           <FiAlertTriangle className="text-red-500 mr-3" size={24} />
           <h2 className="text-xl font-bold text-gray-800">Report {userName}</h2>
         </div>
         <p className="text-gray-600 mb-4">
-          Please provide a brief description of why you are reporting this user. This will be reviewed by an administrator.
+          Please provide a brief description of why you are reporting this user. 
         </p>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder={`e.g., "The job offer seems fake, user asked for payment upfront."`}
+          placeholder={`e.g., "Describe the issue..."`}
           className="w-full h-24 p-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition"
         />
         <div className="flex justify-end gap-4 mt-6">
@@ -238,7 +238,7 @@ const MessagesPage: React.FC = () => {
                   <h2 className="text-lg font-bold text-green-950">Chat with {activeConversation?.farmer?.name}</h2>
                   {activeConversation?.farmer && (
                     <button onClick={() => openReportModal(activeConversation.farmer)} className="flex items-center gap-2 text-sm text-red-600 hover:text-red-800 font-medium px-3 py-1 rounded-md hover:bg-red-50 transition-colors" title={`Report ${activeConversation.farmer.name}`}>
-                      <FiAlertTriangle />Report User
+                      <FiAlertTriangle />Report farmer
                     </button>
                   )}
                 </div>
