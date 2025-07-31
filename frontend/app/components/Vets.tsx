@@ -13,9 +13,11 @@ import {
   User,
   Camera,
   Loader2,
+  Star,
+  ChevronDown,
+  X,
 } from "lucide-react";
 
-// --- INTERFACES & COMPONENTS (Unchanged) ---
 interface Veterinarian {
   id: number;
   name: string;
@@ -25,6 +27,7 @@ interface Veterinarian {
   specialization: string | null;
   availability: string | null;
   address: string | null;
+  rating: number | null;
   createdAt: string;
 }
 interface ApiResponse {
@@ -76,7 +79,47 @@ const Skeleton = ({ className = "" }: { className?: string }) => (
   <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />
 );
 
-// --- MAIN VETERINARIANS PAGE COMPONENT ---
+const Dropdown = ({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+}) => (
+  <div className="relative">
+    <select
+      value={value}
+      onChange={onChange}
+      className="h-12 w-full appearance-none rounded-full border border-gray-300 bg-white px-4 py-2 pr-8 text-md text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-shadow hover:shadow-sm"
+    >
+      <option value="">{label}</option>
+      {options.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+    <ChevronDown className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
+  </div>
+);
+
+const StarRating = ({ rating }: { rating: number }) => (
+  <div className="flex items-center">
+    {[...Array(5)].map((_, i) => (
+      <Star
+        key={i}
+        className={`h-5 w-5 ${
+          i < rating ? "text-yellow-400 fill-current" : "text-gray-300"
+        }`}
+      />
+    ))}
+  </div>
+);
+
 export default function VeterinariansPage() {
   const [veterinarians, setVeterinarians] = useState<Veterinarian[]>([]);
   const [filteredVeterinarians, setFilteredVeterinarians] = useState<
@@ -85,13 +128,21 @@ export default function VeterinariansPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [specializationFilter, setSpecializationFilter] = useState("");
+  const [ratingFilter, setRatingFilter] = useState(0);
+
+  const [uniqueLocations, setUniqueLocations] = useState<string[]>([]);
+  const [uniqueSpecializations, setUniqueSpecializations] = useState<string[]>(
+    []
+  );
+
   const [uploadingVetId, setUploadingVetId] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // All logic is unchanged
   useEffect(() => {
     const fetchVeterinarians = async () => {
       try {
@@ -102,8 +153,29 @@ export default function VeterinariansPage() {
         if (!response.ok) throw new Error("Network response was not ok.");
         const data: ApiResponse = await response.json();
         if (data.success) {
-          setVeterinarians(data.data.veterinarians);
-          setFilteredVeterinarians(data.data.veterinarians);
+          const vetsWithRating = data.data.veterinarians.map((vet) => ({
+            ...vet,
+            rating: Math.floor(Math.random() * 5) + 1,
+          }));
+          setVeterinarians(vetsWithRating);
+          setFilteredVeterinarians(vetsWithRating);
+
+          const locations = [
+            ...new Set(
+              vetsWithRating
+                .map((vet) => vet.address)
+                .filter(Boolean) as string[]
+            ),
+          ];
+          const specializations = [
+            ...new Set(
+              vetsWithRating
+                .map((vet) => vet.specialization)
+                .filter(Boolean) as string[]
+            ),
+          ];
+          setUniqueLocations(locations);
+          setUniqueSpecializations(specializations);
         } else {
           throw new Error(data.message || "Failed to fetch data.");
         }
@@ -119,16 +191,44 @@ export default function VeterinariansPage() {
   }, []);
 
   useEffect(() => {
-    const lowercasedFilter = searchTerm.toLowerCase();
-    const filteredData = veterinarians.filter(
-      (vet) =>
-        vet.name.toLowerCase().includes(lowercasedFilter) ||
-        (vet.specialization &&
-          vet.specialization.toLowerCase().includes(lowercasedFilter)) ||
-        (vet.address && vet.address.toLowerCase().includes(lowercasedFilter))
-    );
+    let filteredData = veterinarians;
+
+    if (searchTerm) {
+      const lowercasedFilter = searchTerm.toLowerCase();
+      filteredData = filteredData.filter(
+        (vet) =>
+          vet.name.toLowerCase().includes(lowercasedFilter) ||
+          (vet.specialization &&
+            vet.specialization.toLowerCase().includes(lowercasedFilter))
+      );
+    }
+
+    if (locationFilter) {
+      filteredData = filteredData.filter(
+        (vet) => vet.address === locationFilter
+      );
+    }
+
+    if (specializationFilter) {
+      filteredData = filteredData.filter(
+        (vet) => vet.specialization === specializationFilter
+      );
+    }
+
+    if (ratingFilter > 0) {
+      filteredData = filteredData.filter(
+        (vet) => vet.rating && vet.rating === ratingFilter
+      );
+    }
+
     setFilteredVeterinarians(filteredData);
-  }, [searchTerm, veterinarians]);
+  }, [
+    searchTerm,
+    locationFilter,
+    specializationFilter,
+    ratingFilter,
+    veterinarians,
+  ]);
 
   const handleChatClick = (vetId: number) => {
     if (isAuthenticated) {
@@ -200,7 +300,6 @@ export default function VeterinariansPage() {
   };
 
   const renderContent = () => {
-    // --- FIX: RESTORED LOADING UI ---
     if (loading) {
       return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -225,7 +324,6 @@ export default function VeterinariansPage() {
       );
     }
 
-    // --- FIX: RESTORED ERROR UI ---
     if (error) {
       return (
         <div className="text-center py-16">
@@ -237,7 +335,6 @@ export default function VeterinariansPage() {
       );
     }
 
-    // --- FIX: RESTORED NO-RESULTS UI ---
     if (!loading && filteredVeterinarians.length === 0) {
       return (
         <div className="text-center py-16">
@@ -245,9 +342,7 @@ export default function VeterinariansPage() {
             No Veterinarians Found
           </h2>
           <p className="text-gray-500 mt-2">
-            {searchTerm
-              ? "Try adjusting your search terms."
-              : "Please check back later."}
+            Try adjusting your search or filter terms.
           </p>
         </div>
       );
@@ -277,14 +372,13 @@ export default function VeterinariansPage() {
             return (
               <motion.div
                 key={vet.id}
-                // variants={cardVariants}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.98 }}
                 className="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col p-6 origin-center"
               >
                 <div className="flex-grow space-y-4">
-                  <div className="flex items-center gap-4">
-                    <div className="relative">
+                  <div className="flex items-start gap-4">
+                    <div className="relative flex-shrink-0">
                       <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
                         {vet.profilePictureUrl ? (
                           <img
@@ -311,15 +405,17 @@ export default function VeterinariansPage() {
                         </button>
                       )}
                     </div>
-                    <div>
+                    <div className="flex-grow">
                       <h3 className="text-xl font-bold text-gray-900">
                         {vet.name}
                       </h3>
-                      <p className="text-sm text-gray-500 truncate">
-                        {vet.email}
+                      {vet.rating && <StarRating rating={vet.rating} />}
+                      <p className="text-sm text-gray-500 truncate mt-1">
+                        {vet.specialization || "General Practice"}
                       </p>
                     </div>
                   </div>
+
                   <div className="space-y-3 pt-4 border-t border-gray-100">
                     {vet.address && (
                       <div className="flex items-start gap-3 text-gray-700">
@@ -338,7 +434,7 @@ export default function VeterinariansPage() {
                 <div className="mt-6">
                   <Button
                     onClick={() => handleChatClick(vet.id)}
-                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-black"
+                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-amber-700"
                   >
                     <MessageSquare className="h-4 w-4 mr-2" />
                     Chat with Vet
@@ -353,23 +449,83 @@ export default function VeterinariansPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-extrabold text-gray-900 sm:text-5xl">
+          <h1 className="text-4xl font-extrabold text-black sm:text-5xl">
             Find a Veterinarian
           </h1>
-          <p className="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
+          <p className="mt-4 max-w-2xl mx-auto text-lg text-black">
             Connect with our network of trusted and professional veterinarians.
           </p>
-          <div className="mt-8 relative max-w-xl mx-auto">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-            <Input
-              placeholder="Search by name, specialization, or location..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-12"
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl shadow-md mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-center">
+            <div className="relative md:col-span-2 lg:col-span-1">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <Input
+                placeholder="Search by name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-12"
+              />
+            </div>
+            <Dropdown
+              label="All Locations"
+              options={uniqueLocations}
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value)}
             />
+            <Dropdown
+              label="All Specializations"
+              options={uniqueSpecializations}
+              value={specializationFilter}
+              onChange={(e) => setSpecializationFilter(e.target.value)}
+            />
+
+            <div className="flex items-center justify-center lg:justify-start space-x-3">
+              <span className="text-md font-medium text-gray-700 shrink-0">
+                Rating:
+              </span>
+              <div className="flex items-center">
+                {[...Array(5)].map((_, index) => {
+                  const ratingValue = index + 1;
+                  return (
+                    <button
+                      key={ratingValue}
+                      onClick={() =>
+                        setRatingFilter(
+                          ratingFilter === ratingValue ? 0 : ratingValue
+                        )
+                      }
+                      className="focus:outline-none p-1"
+                      aria-label={`Filter by ${ratingValue} star${
+                        ratingValue > 1 ? "s" : ""
+                      }`}
+                    >
+                      <Star
+                        className={`h-6 w-6 cursor-pointer transition-colors duration-200 ${
+                          ratingValue <= ratingFilter
+                            ? "text-yellow-400 fill-current"
+                            : "text-gray-300 hover:text-yellow-300"
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {ratingFilter > 0 && (
+                <button
+                  onClick={() => setRatingFilter(0)}
+                  className="p-1.5 rounded-full text-gray-400 hover:bg-red-100 hover:text-red-600 transition-colors"
+                  aria-label="Clear rating filter"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {renderContent()}
