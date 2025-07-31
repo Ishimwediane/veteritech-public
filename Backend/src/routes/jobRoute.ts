@@ -8,6 +8,7 @@ router.post('/jobs', authenticated, createJob);
 router.get('/jobs', getAllJobs);
 
 router.get('/mysavedjob', authenticated, getSavedJobsForUser);
+router.get('/myjobs', authenticated, getMyJobs);
 router.put('/jobs/:id', authenticated, updateJob);
 router.delete('/jobs/:id', authenticated, deleteJob);
 router.patch('/jobs/:id/status', authenticated, updateJobStatus);
