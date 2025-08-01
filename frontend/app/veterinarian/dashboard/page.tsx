@@ -21,8 +21,9 @@ interface Job {
   postedBy: PostedBy;
 }
 
+// --- CHANGE #1: Update interface to use 'address' ---
 interface CurrentUser extends AuthUser {
-  location?: string;
+  address?: string; // Changed from 'location' to 'address'
   specialization?: string[];
 }
 
@@ -68,16 +69,16 @@ const DashboardHome: React.FC = () => {
       }
 
       setLoading(true);
-      setJobs([]); // Clear previous jobs
+      setJobs([]); 
       const token = typedCurrentUser.token;
       
       try {
         if (activeTab === 'Best Matches') {
-          if (!typedCurrentUser.location) {
-            toast.error("Your profile location is missing. Showing all available jobs.");
+          // --- CHANGE #2: Check for user's 'address' ---
+          if (!typedCurrentUser.address) {
+            toast.error("Your profile address is missing. Showing all available jobs.");
           }
           
-          // 1. Fetch ALL pending jobs from the backend
           const response = await axios.get(`${API_BASE_URL}/jobs/pendingjobs`, {
             headers: { Authorization: `Bearer ${token}` },
           });
@@ -85,15 +86,14 @@ const DashboardHome: React.FC = () => {
           const allPendingJobs = response.data.jobs || [];
           let matchedJobs = allPendingJobs;
 
-          // 2. If the user has a location, FILTER the jobs on the frontend
-          if (typedCurrentUser.location) {
-            const userLocation = typedCurrentUser.location.toLowerCase().trim();
+          // --- CHANGE #3: Filter using user's 'address' ---
+          if (typedCurrentUser.address) {
+            const userAddress = typedCurrentUser.address.toLowerCase().trim();
             matchedJobs = allPendingJobs.filter(job => 
-              job.location.toLowerCase().trim() === userLocation
+              job.location.toLowerCase().trim() === userAddress
             );
           }
           
-          // 3. Set the state with the correctly filtered jobs
           setJobs(matchedJobs);
 
         } else if (activeTab === 'Saved Jobs') {
@@ -151,7 +151,7 @@ const DashboardHome: React.FC = () => {
                   className={
                     (activeTab === tab.name
                       ? 'border-green-800 text-green-800'
-                      : 'border-transparent text-gray-500 hover:text-green-800 hover:border-gray-400') +
+                      : 'border-transparent text-gray-500  hover:text-green-800 hover:border-gray-400') +
                     ' whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg focus:outline-none transition-colors'
                   }
                 >

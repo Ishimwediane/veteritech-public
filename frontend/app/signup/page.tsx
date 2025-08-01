@@ -175,16 +175,16 @@ const SignUpPage = () => {
               )}
             </form>
 
-            <div className="relative flex items-center justify-center my-6">
+            {/* <div className="relative flex items-center justify-center my-6">
               <div className="w-full border-t border-gray-400"></div>
               <span className="absolute px-3 text-sm text-gray-500 bg-white/80 backdrop-blur-sm rounded-full">OR</span>
-            </div>
+            </div> */}
 
             <div className="flex justify-center">
-              <button onClick={handleGoogleSignIn} type="button" className="flex items-center w-full sm:w-auto justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100 shadow-sm">
+              {/* <button onClick={handleGoogleSignIn} type="button" className="flex items-center w-full sm:w-auto justify-center gap-3 px-5 py-3 border border-gray-300 rounded-full text-gray-700 font-semibold hover:bg-gray-100 shadow-sm">
                 <FcGoogle size={24} />
                 Continue with Google
-              </button>
+              </button> */}
             </div>
           </div>
         )}

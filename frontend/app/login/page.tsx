@@ -103,15 +103,15 @@ const LoginPage = () => {
           </button>
         </form>
 
-        <div className="relative flex items-center justify-center">
+        {/* <div className="relative flex items-center justify-center">
           <div className="w-full border-t border-gray-400"></div>
           <span className="absolute px-3 text-sm text-gray-600 bg-white/80 backdrop-blur-sm rounded-full">OR</span>
-        </div>
+        </div> */}
 
-        <button onClick={handleGoogleSignIn} className="w-full flex items-center justify-center py-2.5 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-base font-medium text-gray-700">
+        {/* <button onClick={handleGoogleSignIn} className="w-full flex items-center justify-center py-2.5 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-base font-medium text-gray-700">
           <FcGoogle className="w-5 h-5 mr-3" />
           Continue with Google
-        </button>
+        </button> */}
 
         <p className="text-center text-sm text-gray-600">
           Don't have an account?{' '}
