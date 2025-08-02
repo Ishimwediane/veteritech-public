@@ -244,55 +244,69 @@ const MessagesPage: React.FC = () => {
           )}
 
           <div className="flex-1 flex flex-col">
-            {activeChatId ? (
-              <>
-                <div className="p-4 bg-white flex items-center justify-between border-b border-gray-200 shadow-sm">
-                  <h2 className="text-lg font-bold text-green-950">Chat with {activeConversation?.farmer?.name}</h2>
-                  {activeConversation?.farmer && (
-                    <button
-                      onClick={() => {
-                        setReportingUser(activeConversation.farmer);
-                        setIsReportModalOpen(true);
-                      }}
-                      className="flex items-center gap-2 text-sm text-red-600 hover:text-red-800 font-medium px-3 py-1 rounded-md hover:bg-red-50 transition-colors"
-                    >
-                      <FiAlertTriangle />Report
-                    </button>
-                  )}
-                </div>
-                <div className="flex-1 p-6 overflow-y-auto bg-gray-50">
-                  {loadingMessages ? <p className="text-center text-gray-400">Loading messages...</p> :
-                    messages.length === 0 ? <p className="text-center text-gray-400">No messages yet.</p> : messages.map((msg, idx) => (
-                      <div key={msg.id || idx} className={`mb-4 flex ${msg.senderId === veterinarianId ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`px-4 py-2 rounded-xl shadow max-w-xs break-words ${msg.senderId === veterinarianId ? 'bg-green-950 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                          <p>{msg.content}</p>
-                          <span className="block text-xs opacity-75 mt-1 text-right">
-                            {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-                <div className="p-4 bg-white flex gap-2 border-t border-gray-200 shadow-sm">
-                  <input
-                    type="text"
-                    placeholder="Type a message..."
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    className="flex-1 border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:ring focus:ring-green-300"
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleSendMessage(); }}
-                  />
-                  <button onClick={handleSendMessage} className="bg-green-950 text-white px-6 py-2 rounded-full hover:bg-green-900 transition-colors duration-200">Send</button>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center flex-1 bg-gray-50 p-6 text-center">
-                <FiMessageCircle className="text-green-950 mb-4" size={80} />
-                <h2 className="text-gray-600 text-lg mb-6">Select a conversation to start chatting</h2>
-                <Link href="/veterinarian/dashboard/find-work" className="inline-block bg-green-950 text-white px-6 py-2 rounded-full hover:bg-green-900 transition">Search Jobs</Link>
+  {activeChatId ? (
+    <>
+      <div className="p-4 bg-white flex items-center justify-between border-b border-gray-200 shadow-sm">
+        <h2 className="text-lg font-bold text-green-950">Chat with {activeConversation?.farmer?.name}</h2>
+        {activeConversation?.farmer && (
+          <button
+            onClick={() => {
+              setReportingUser(activeConversation.farmer);
+              setIsReportModalOpen(true);
+            }}
+            className="flex items-center gap-2 text-sm text-red-600 hover:text-red-800 font-medium px-3 py-1 rounded-md hover:bg-red-50 transition-colors"
+          >
+            <FiAlertTriangle />Report Farmer
+          </button>
+        )}
+      </div>
+
+      <div className="flex-1 p-6 overflow-y-auto bg-gray-50">
+        {loadingMessages ? (
+          <p className="text-center text-gray-400">Loading messages...</p>
+        ) : messages.length === 0 ? (
+          <p className="text-center text-gray-400">No messages yet.</p>
+        ) : (
+          messages.map((msg, idx) => (
+            <div key={msg.id || idx} className={`mb-4 flex ${msg.senderId === veterinarianId ? 'justify-end' : 'justify-start'}`}>
+              <div className={`px-4 py-2 rounded-xl shadow max-w-xs break-words ${msg.senderId === veterinarianId ? 'bg-green-950 text-white' : 'bg-gray-200 text-gray-800'}`}>
+                <p>{msg.content}</p>
+                <span className="block text-xs opacity-75 mt-1 text-right">
+                  {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
               </div>
-            )}
-          </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="p-4 bg-white flex gap-2 border-t border-gray-200 shadow-sm">
+        <input
+          type="text"
+          placeholder="Type a message..."
+          value={newMessage}
+          onChange={(e) => setNewMessage(e.target.value)}
+          className="flex-1 border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:ring focus:ring-green-300"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleSendMessage();
+          }}
+        />
+        <button onClick={handleSendMessage} className="bg-green-950 text-white px-6 py-2 rounded-full hover:bg-green-900 transition-colors duration-200">
+          Send
+        </button>
+      </div>
+    </>
+  ) : (
+    <div className="flex flex-col items-center justify-center flex-1 bg-gray-50 p-6 text-center">
+      <FiMessageCircle className="text-green-950 mb-4" size={80} />
+      <h2 className="text-gray-600 text-lg mb-6">Select a conversation to start chatting</h2>
+      <Link href="/veterinarian/dashboard/find-work" className="inline-block bg-green-950 text-white px-6 py-2 rounded-full hover:bg-green-900 transition">
+        Search Jobs
+      </Link>
+    </div>
+  )}
+</div>
+
         </div>
       </div>
     </>
