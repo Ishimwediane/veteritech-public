@@ -56,10 +56,8 @@ const LoginPage = () => {
   className="relative min-h-screen w-full flex items-center justify-center p-4 bg-cover bg-center"
   style={{ backgroundImage: 'url(/shared-bg.jpg)' }}
 >
-  {/* Black overlay */}
   <div className="absolute inset-0 bg-black/60 z-0"></div>
 
-  {/* Login form content */}
   <div className="relative z-10 w-full max-w-md bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 flex flex-col justify-center space-y-6">
     <div className="text-center">
       <h1 className="text-3xl font-bold text-gray-800 mb-2">Welcome Back!</h1>
@@ -115,16 +113,7 @@ const LoginPage = () => {
       </button>
     </form>
 
-    {/* Optional social login (currently commented out) */}
-    {/* <div className="relative flex items-center justify-center">
-      <div className="w-full border-t border-gray-400"></div>
-      <span className="absolute px-3 text-sm text-gray-600 bg-white/80 backdrop-blur-sm rounded-full">OR</span>
-    </div> */}
-
-    {/* <button onClick={handleGoogleSignIn} className="w-full flex items-center justify-center py-2.5 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-base font-medium text-gray-700">
-      <FcGoogle className="w-5 h-5 mr-3" />
-      Continue with Google
-    </button> */}
+  
 
     <p className="text-center text-sm text-gray-600">
       Don't have an account?{' '}
