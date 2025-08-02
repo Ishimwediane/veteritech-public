@@ -271,7 +271,7 @@ const ContactPage = () => {
                   className={`px-8 py-3 font-bold rounded-full transition-colors ${
                     isSubmitting
                       ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-amber-500 hover:bg-black"
+                      : "bg-amber-500 hover:bg-amber-700"
                   } text-white`}
                 >
                   {isSubmitting ? "Sending..." : "Send Message"}

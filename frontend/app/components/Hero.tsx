@@ -60,7 +60,7 @@ const Hero = () => {
         >
           <Link
             href="/login"
-            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
+            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-amber-700 transition-colors"
           >
             Get Started
           </Link>
@@ -142,28 +142,28 @@ const WhoWeAre = () => (
   </motion.section>
 );
 
-const TrustedBy = () => (
-  <motion.section
-    className="py-12 bg-green-950 text-white"
-    initial={{ opacity: 0 }}
-    whileInView={{ opacity: 1 }}
-    transition={{ duration: 0.8 }}
-    viewport={{ once: true }}
-  >
-    <div className="container mx-auto px-4">
-      <h3 className="text-center text-xl font-semibold text-white mb-6">
-        Trusted By
-      </h3>
-      <div className="flex justify-center items-center gap-8 md:gap-12">
-        {/* Replace with actual logos */}
-        <span className="text-white font-bold text-2xl">PetCare</span>
-        <span className="text-white font-bold text-2xl">Animalis</span>
-        <span className="text-white font-bold text-2xl">HappyPaws</span>
-        <span className="text-white font-bold text-2xl">VetPlus</span>
-      </div>
-    </div>
-  </motion.section>
-);
+// const TrustedBy = () => (
+//   <motion.section
+//     className="py-12 bg-green-950 text-white"
+//     initial={{ opacity: 0 }}
+//     whileInView={{ opacity: 1 }}
+//     transition={{ duration: 0.8 }}
+//     viewport={{ once: true }}
+//   >
+//     <div className="container mx-auto px-4">
+//       <h3 className="text-center text-xl font-semibold text-white mb-6">
+//         Trusted By
+//       </h3>
+//       <div className="flex justify-center items-center gap-8 md:gap-12">
+//         {/* Replace with actual logos */}
+//         <span className="text-white font-bold text-2xl">PetCare</span>
+//         <span className="text-white font-bold text-2xl">Animalis</span>
+//         <span className="text-white font-bold text-2xl">HappyPaws</span>
+//         <span className="text-white font-bold text-2xl">VetPlus</span>
+//       </div>
+//     </div>
+//   </motion.section>
+// );
 
 const services = [
   {
@@ -288,17 +288,35 @@ const FeaturedProducts = () => {
               >
                 {product.photo && (
                   <div className="relative">
-                    <img src={product.photo} alt={product.name} className="h-56 w-full object-cover" />
+                    <img
+                      src={product.photo}
+                      alt={product.name}
+                      className="h-56 w-full object-cover"
+                    />
                   </div>
                 )}
                 <div className="p-5 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-gray-900 truncate">{product.name}</h3>
-                  <p className="mt-2 text-gray-600 text-sm flex-grow h-10">{product.description}</p>
+                  <h3 className="text-lg font-bold text-gray-900 truncate">
+                    {product.name}
+                  </h3>
+                  <p className="mt-2 text-gray-600 text-sm flex-grow h-10">
+                    {product.description}
+                  </p>
                   <div className="flex justify-between items-center mt-4">
-                    <p className="text-xl font-extrabold text-[#006838]">{product.price.toLocaleString()} RWF</p>
+                    <p className="text-xl font-extrabold text-[#006838]">
+                      {product.price.toLocaleString()} RWF
+                    </p>
                     <div className="flex items-center">
-                      <svg className="h-5 w-5 text-yellow-400 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.175c.969 0 1.371 1.24.588 1.81l-3.38 2.455a1 1 0 00-.364 1.118l1.287 3.966c.3.922-.755 1.688-1.54 1.118l-3.38-2.454a1 1 0 00-1.175 0l-3.38 2.454c-.784.57-1.838-.196-1.54-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.05 9.394c-.783-.57-.38-1.81.588-1.81h4.175a1 1 0 00.95-.69l1.286-3.967z" /></svg>
-                      <span className="text-sm text-gray-600">{product.rating}</span>
+                      <svg
+                        className="h-5 w-5 text-yellow-400 mr-1"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.175c.969 0 1.371 1.24.588 1.81l-3.38 2.455a1 1 0 00-.364 1.118l1.287 3.966c.3.922-.755 1.688-1.54 1.118l-3.38-2.454a1 1 0 00-1.175 0l-3.38 2.454c-.784.57-1.838-.196-1.54-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.05 9.394c-.783-.57-.38-1.81.588-1.81h4.175a1 1 0 00.95-.69l1.286-3.967z" />
+                      </svg>
+                      <span className="text-sm text-gray-600">
+                        {product.rating}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -309,7 +327,7 @@ const FeaturedProducts = () => {
         <div className="text-center mt-12">
           <a
             href="/product"
-            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors"
+            className="px-8 py-3 bg-amber-500 text-white font-bold rounded-full hover:bg-amber-700 transition-colors"
           >
             View More
           </a>
@@ -410,77 +428,77 @@ const TestimonialCard = ({ text, author }: TestimonialCardProps) => (
   </motion.div>
 );
 
-const WhyTrustUs = () => (
-  <motion.section
-    className="py-20 bg-white"
-    variants={sectionVariant}
-    initial="hidden"
-    whileInView="visible"
-    viewport={{ once: true }}
-  >
-    <div className="container mx-auto px-4">
-      <div className="text-center mb-12">
-        <h2 className="text-4xl font-bold">Why Trust Us</h2>
-      </div>
-      <div className="flex flex-col md:flex-row items-center gap-12">
-        <motion.div
-          className="md:w-1/2"
-          initial={{ opacity: 0, scale: 0.8 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-        >
-          {/* This flex container holds the two images together and applies a single shadow */}
-          <div className="flex  gap-10">
-            <img
-              src="/vet-team.jpg"
-              alt="Farmer inspecting plants in a modern greenhouse"
-              className="w-1/2 object-cover rounded-l-xl mb-16 " // Adjust margin for better alignment
-            />
+// const WhyTrustUs = () => (
+//   <motion.section
+//     className="py-20 bg-white"
+//     variants={sectionVariant}
+//     initial="hidden"
+//     whileInView="visible"
+//     viewport={{ once: true }}
+//   >
+//     <div className="container mx-auto px-4">
+//       <div className="text-center mb-12">
+//         <h2 className="text-4xl font-bold">Why Trust Us</h2>
+//       </div>
+//       <div className="flex flex-col md:flex-row items-center gap-12">
+//         <motion.div
+//           className="md:w-1/2"
+//           initial={{ opacity: 0, scale: 0.8 }}
+//           whileInView={{ opacity: 1, scale: 1 }}
+//           transition={{ duration: 0.8 }}
+//           viewport={{ once: true }}
+//         >
+//           {/* This flex container holds the two images together and applies a single shadow */}
+//           <div className="flex  gap-10">
+//             <img
+//               src="/vet-team.jpg"
+//               alt="Farmer inspecting plants in a modern greenhouse"
+//               className="w-1/2 object-cover rounded-l-xl mb-16 " // Adjust margin for better alignment
+//             />
 
-            <img
-              src="/vet-team1.jpg" // IMPORTANT: Replace with your second image
-              alt="A family of farmers standing in a barn"
-              className="w-1/2 object-cover rounded-r-xl mt-16"
-            />
-          </div>
-        </motion.div>
-        <div className="md:w-1/2">
-          <TrustPoint
-            title="Experienced Professionals"
-            description="Our team consists of certified veterinarians with years of experience."
-          />
-          <TrustPoint
-            title="Modern Technology"
-            description="We use the latest technology for accurate diagnosis and treatment."
-          />
-          <TrustPoint
-            title="Client-Centered Approach"
-            description="We prioritize clear communication and involve you in every step of your pet's care."
-          />
-        </div>
-      </div>
-    </div>
-  </motion.section>
-);
+//             <img
+//               src="/vet-team1.jpg" // IMPORTANT: Replace with your second image
+//               alt="A family of farmers standing in a barn"
+//               className="w-1/2 object-cover rounded-r-xl mt-16"
+//             />
+//           </div>
+//         </motion.div>
+//         <div className="md:w-1/2">
+//           <TrustPoint
+//             title="Experienced Professionals"
+//             description="Our team consists of certified veterinarians with years of experience."
+//           />
+//           <TrustPoint
+//             title="Modern Technology"
+//             description="We use the latest technology for accurate diagnosis and treatment."
+//           />
+//           <TrustPoint
+//             title="Client-Centered Approach"
+//             description="We prioritize clear communication and involve you in every step of your pet's care."
+//           />
+//         </div>
+//       </div>
+//     </div>
+//   </motion.section>
+// );
 
-type TrustPointProps = {
-  title: string;
-  description: string;
-};
+// type TrustPointProps = {
+//   title: string;
+//   description: string;
+// };
 
-const TrustPoint = ({ title, description }: TrustPointProps) => (
-  <motion.div
-    className="mb-6"
-    initial={{ opacity: 0, x: 100 }}
-    whileInView={{ opacity: 1, x: 0 }}
-    transition={{ duration: 0.5, delay: 0.2 }}
-    viewport={{ once: true }}
-  >
-    <h3 className="text-2xl font-bold text-amber-500">{title}</h3>
-    <p className="text-black mt-1">{description}</p>
-  </motion.div>
-);
+// const TrustPoint = ({ title, description }: TrustPointProps) => (
+//   <motion.div
+//     className="mb-6"
+//     initial={{ opacity: 0, x: 100 }}
+//     whileInView={{ opacity: 1, x: 0 }}
+//     transition={{ duration: 0.5, delay: 0.2 }}
+//     viewport={{ once: true }}
+//   >
+//     <h3 className="text-2xl font-bold text-amber-500">{title}</h3>
+//     <p className="text-black mt-1">{description}</p>
+//   </motion.div>
+// );
 
 const FindVeterinary = () => (
   <motion.section
@@ -498,12 +516,12 @@ const FindVeterinary = () => (
         Connect with our network of trusted veterinarians and schedule an
         appointment directly.
       </p>
-      <a
-        href="/veterinarians"
-        className="px-10 py-4 bg-amber-500 text-white font-bold rounded-full hover:bg-black transition-colors text-lg"
+      <Link
+        href="/vets"
+        className="px-10 py-4 bg-amber-500 text-white font-bold rounded-full hover:bg-amber-700 transition-colors text-lg"
       >
-        Find a Veterinary
-      </a>
+        Find Vets
+      </Link>
 
       <div className="mt-8">
         <p className="text-sm">
@@ -519,11 +537,11 @@ const HomePage = () => {
     <>
       <Hero />
       <WhoWeAre />
-      <TrustedBy />
+      {/* <TrustedBy /> */}
       <Services />
       <FeaturedProducts />
       <Testimonials />
-      <WhyTrustUs />
+      {/* <WhyTrustUs /> */}
       <FindVeterinary />
     </>
   );

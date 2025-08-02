@@ -11,8 +11,8 @@ interface Product {
   category: string;
   fitForAnimal: string;
   price: number;
-  priceRange: string;   // stored as "min-max"
-  image: string;        // base‑64 after upload
+  priceRange: string;  
+  image: string;        
 }
 
 export default function ProductsPage() {

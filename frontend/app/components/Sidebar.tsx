@@ -10,15 +10,17 @@ import {
   LogOut,
   PackageCheck,
   FileText,
+  Stethoscope,
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
 const menuItems = [
   { icon: <LayoutDashboard />, label: 'Dashboard', href: '../../adminDashboard/admin' },
   { icon: <Users />, label: 'Users', href: '../../adminDashboard/users' },
+  { icon: <Stethoscope />, label: 'Veterinarians', href: '../../adminDashboard/veterinarians' },
   { icon: <BarChart />, label: 'Reports', href: '../../adminDashboard/reports' },
   { icon: <PackageCheck />, label: 'products', href: '../../adminDashboard/products' },
-
+  { icon: <FileText />, label: 'Jobs', href: '../../adminDashboard/jobs' },
 ];
 
 export default function Sidebar() {

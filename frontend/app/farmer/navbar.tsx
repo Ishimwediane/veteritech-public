@@ -3,133 +3,89 @@ import { useState, useRef, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Menu, Search } from 'lucide-react';
+import { ShoppingCartIcon } from '@heroicons/react/24/solid';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 
 export default function Header() {
-  /* ▼ dropdown */
-  const [open, setOpen] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const close = (e: MouseEvent) =>
-      !wrapper.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener('mousedown', close);
-    return () => window.removeEventListener('mousedown', close);
-  }, []);
+  const { isAuthenticated, user, logout } = useAuth();
+  const { cartCount } = useCart();
 
-  /* 🔍 search */
   const [type, setType] = useState<'products' | 'vets' | 'jobs'>('products');
   const [q, setQ] = useState('');
   const router = useRouter();
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!q.trim()) return;
-    router.push(`/search?type=${type}&q=${encodeURIComponent(q.trim())}`);
+    router.push(`/${type}/search?q=${encodeURIComponent(q.trim())}`);
     setQ('');
   };
 
   return (
-    <header className="bg-[#2d2f16] text-white shadow">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        {/* logo with right gap */}
-        <h1 className="mr-20 text-3xl md:text-4xl font-extrabold">
+    <header className="bg-green-950 text-white shadow w-full z-[9999] relative">
+      <div className="w-full px-4 py-4 flex items-center justify-between relative z-[10000] whitespace-nowrap overflow-hidden">
+        {/* Logo */}
+        <h1 className="-ml-2 mr-10 text-3xl md:text-4xl font-extrabold">
           Veteri<span className="text-amber-400">Tech</span>
         </h1>
 
-        {/* desktop nav */}
-        <nav className="hidden md:flex space-x-6 items-center">
-          {/* Find‑Vet dropdown */}
-          <div
-            ref={wrapper}
-            className="relative"
-            onMouseEnter={() => setOpen(true)}
-            onMouseLeave={() => setOpen(false)}
-          >
-            <button
-              onClick={() => setOpen(!open)}
-              className="hover:text-amber-400 flex items-center gap-1 transition-colors"
-            >
-              Find Vet
-              <svg className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
+        {/* Desktop Nav */}
+        <nav className="hidden md:flex items-center gap-x-6 flex-nowrap min-w-0">
+          {/* Replaced Dropdown with Direct Link */}
+          <Link href="/farmer/postjob" className="hover:text-amber-400 transition-colors">
+            Post Job
+          </Link>
 
-            <div
-              className={`absolute left-0 top-full w-64 bg-white text-[#2d2f16] rounded-lg shadow-lg border transition-all duration-200
-              ${open ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}
-            >
-              {/* fully linked submenu items */}
-              <Link href="/farmer/postjob"  className="block px-4 py-3 hover:bg-amber-50 hover:text-amber-700">
-                <p className="font-medium">Post a Job & Hire a Pro</p>
-                <p className="text-sm text-gray-600">Tell us what you need—qualified vets will reach out.</p>
-              </Link>
+          {/* Static Links */}
+          <Link href="/farmer/products" className="hover:text-amber-400 transition-colors">Products</Link>
+          <Link href="/farmer/allVet" className="hover:text-amber-400 transition-colors">Vets</Link>
+          <Link href="/blogs" className="hover:text-amber-400 transition-colors">Reports</Link>
+          <Link href="/farmer/messages" className="hover:text-amber-400 transition-colors">chats</Link>
+          <Link href="/farmer/livestock" className="hover:text-amber-400 transition-colors">My farming</Link>
 
-              <Link href="/jobs/saved" className="block px-4 py-3 hover:bg-amber-50 hover:text-amber-700">
-                <p className="font-medium">Saved Jobs</p>
-                <p className="text-sm text-gray-600">Quickly revisit jobs you liked.</p>
-              </Link>
-
-              <div className="border-t" />
-
-              <Link href="/vets" className="block px-4 py-3 hover:bg-amber-50 hover:text-amber-700">
-                <p className="font-medium">All Vets</p>
-                <p className="text-sm text-gray-600">Browse every vetted professional on our platform.</p>
-              </Link>
-
-              <Link href="/vets/saved" className="block px-4 py-3 hover:bg-amber-50 hover:text-amber-700">
-                <p className="font-medium">Vets You Saved</p>
-                <p className="text-sm text-gray-600">Your favorite experts, all in one place.</p>
-              </Link>
-            </div>
-          </div>
-
-          {/* static links */}
-          <Link href="/product" className="hover:text-amber-400 transition-colors">Products</Link>
-          <Link href="/blogs"   className="hover:text-amber-400 transition-colors">Reports</Link>
-          <Link href="/contact" className="hover:text-amber-400 transition-colors">Messages</Link>
-          <Link href="/farmer"  className="hover:text-amber-400 transition-colors">My farming</Link>
-
-          {/* search */}
-          <form onSubmit={onSubmit} className="flex items-center">
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value as any)}
-              className="h-9 bg-[#2d2f16] text-amber-400 font-medium px-2 rounded-l-md border border-amber-400
-                         hover:bg-amber-400 hover:text-[#2d2f16] focus:outline-none"
-            >
-              <option value="products">Products</option>
-              <option value="vets">Vets</option>
-              <option value="jobs">Jobs</option>
-            </select>
-
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search…"
-              className="h-9 w-40 md:w-52 lg:w-64 pr-14 pl-2 border-t border-b border-amber-400 rounded-none
-                         text-white placeholder-gray-400 bg-[#2d2f16] focus:outline-none"
-            />
-
-            <button
-              type="submit"
-              className="h-9 w-12 flex justify-center items-center bg-amber-400 text-[#2d2f16] rounded-r-md border border-amber-400 hover:bg-white transition-colors"
-            >
-              <Search size={18}/>
-            </button>
-          </form>
-
-          {/* auth */}
-          <div className="ml-4 flex gap-3">
-            <Link href="/signup">
-              <button className="px-4 py-2 border border-amber-400 text-amber-400 rounded-full hover:bg-amber-400 hover:text-[#2d2f16] transition">
-                Logout
-              </button>
+        
+          {/* Cart & Auth */}
+          <div className="flex items-center gap-4 ml-4 pl-4 border-l border-green-800 min-w-0">
+            <Link href="/farmer/cartt" className="relative p-2 rounded-full hover:bg-green-800 transition-colors">
+              <ShoppingCartIcon className="h-6 w-6" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 bg-red-600 text-white text-xs font-bold rounded-full">
+                  {cartCount}
+                </span>
+              )}
             </Link>
-           
+
+            {isAuthenticated ? (
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-amber-400 font-semibold">
+                  Hi, {user?.name?.split(' ')[0]}!
+                </span>
+                <button
+                  onClick={logout}
+                  className="px-4 py-2 border border-red-500 text-red-500 rounded-full hover:bg-red-500 hover:text-white transition"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-3">
+                <Link href="/login">
+                  <button className="px-4 py-2 border border-amber-400 text-amber-400 rounded-full hover:bg-amber-400 hover:text-[#2d2f16] transition">
+                    Login
+                  </button>
+                </Link>
+                <Link href="/signup">
+                  <button className="px-4 py-2 border border-amber-400 text-amber-400 rounded-full hover:bg-amber-400 hover:text-[#2d2f16] transition">
+                    Sign Up
+                  </button>
+                </Link>
+              </div>
+            )}
           </div>
         </nav>
 
-        {/* mobile icon */}
+        {/* Mobile Menu Icon */}
         <div className="md:hidden">
           <Menu className="text-white" />
         </div>
