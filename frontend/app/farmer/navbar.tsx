@@ -70,13 +70,7 @@ export default function Header() {
 
                 {showDropdown && (
                   <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-2 z-[99999]">
-                    <Link
-                      href="/farmer/profile"
-                      className="block px-4 py-2 text-gray-800 hover:bg-gray-100"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      View Profile
-                    </Link>
+                   
                     <Link href="/farmer/cartt" className="block px-4 py-2 text-gray-800 hover:bg-gray-100">
               My Cart
               {cartCount > 0 && (
