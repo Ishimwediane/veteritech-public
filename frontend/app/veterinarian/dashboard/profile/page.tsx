@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -47,29 +48,42 @@ const ProfilePage: React.FC = () => {
     event.preventDefault(); 
     if (!formData || !user || !updateUser) { return; } 
     setIsLoading(true); 
+    const toastId = toast.loading('Updating profile...');
+
     try { 
       const token = user.token; 
       if (!token) { throw new Error('Session expired. Please login again.'); } 
-      const specializationValue = Array.isArray(formData.specialization) ? formData.specialization.join(', ') : (formData.specialization || ''); 
-      const updatePayload = { name: formData.name, address: formData.address, availability: formData.availability, specialization: specializationValue.split(',').map(s => s.trim()).filter(Boolean) }; 
-      
-     
-      const response = await fetch('https://veteritech.onrender.com/auth/profile', { 
-        method: 'PUT', 
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, 
-        body: JSON.stringify(updatePayload), 
-      }); 
 
-      if (!response.ok) { 
-        const errorData = await response.json().catch(() => ({ message: response.statusText })); 
-        throw new Error(errorData.message || 'Failed to update profile.'); 
-      } 
-      updateUser(updatePayload); 
+      const specializationValue = Array.isArray(formData.specialization) 
+          ? formData.specialization.join(', ') 
+          : (formData.specialization || ''); 
+
+      const serverPayload = { 
+        name: formData.name, 
+        address: formData.address,
+        availability: formData.availability, 
+        specialization: specializationValue.split(',').map(s => s.trim()).filter(Boolean) 
+      }; 
+      
+      await axios.put(
+        'https://veteritech.onrender.com/auth/profile', 
+        serverPayload, 
+        {
+          headers: { 
+            'Authorization': `Bearer ${token}`, 
+            'Content-Type': 'application/json' 
+          },
+        }
+      );
+      updateUser(formData); 
+      
       setIsEditing(false); 
-      toast.success('Profile updated successfully!'); 
+      toast.success('Profile updated successfully!', { id: toastId }); 
+
     } catch (error: any) { 
+      const message = error.response?.data?.message || 'Failed to update profile. Please try again.';
       console.error('Profile update error:', error); 
-      toast.error(error.message || 'An error occurred. Please try again.'); 
+      toast.error(message, { id: toastId }); 
     } finally { 
       setIsLoading(false); 
     } 
@@ -140,4 +154,4 @@ const ProfilePage: React.FC = () => {
   );
 };
 
-export default ProfilePage;
+export default ProfilePage; 
