@@ -137,7 +137,7 @@ export default function VeterinariansPage() {
     []
   );
 
-  const [uploadingVetId, setUploadingVetId] = useState<number | null>(null);
+  const [uploadingVetId, setUploadingVetId] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
@@ -247,13 +247,13 @@ export default function VeterinariansPage() {
   ) => {
     const file = event.target.files?.[0];
     if (!file || !user || user.role !== "veterinarian") return;
-    setUploadingVetId(user.id);
+    setUploadingVetId(user._id);
     setUploadError(null);
     const formData = new FormData();
     formData.append("profileImage", file);
     try {
       const response = await fetch(
-        `https://veteritech.onrender.com/users/veterinarians/${user.id}/profile-picture`,
+        `https://veteritech.onrender.com/users/veterinarians/${user._id}/profile-picture`,
         {
           method: "POST",
           body: formData,
@@ -265,7 +265,7 @@ export default function VeterinariansPage() {
       const result = await response.json();
       setVeterinarians((prevVets) =>
         prevVets.map((vet) =>
-          vet.id === user.id
+                     vet.id === parseInt(user._id)
             ? { ...vet, profilePictureUrl: result.data.newUrl }
             : vet
         )
@@ -364,10 +364,10 @@ export default function VeterinariansPage() {
           animate="visible"
         >
           {filteredVeterinarians.map((vet) => {
-            const isCurrentUser =
-              isAuthenticated &&
-              user?.role === "veterinarian" &&
-              user.id === vet.id;
+                         const isCurrentUser =
+               isAuthenticated &&
+               user?.role === "veterinarian" &&
+                               parseInt(user._id) === vet.id;
 
             return (
               <motion.div
@@ -390,7 +390,7 @@ export default function VeterinariansPage() {
                           <User className="w-10 h-10 text-gray-400" />
                         )}
                       </div>
-                      {uploadingVetId === vet.id && (
+                                             {uploadingVetId === vet.id.toString() && (
                         <div className="absolute inset-0 bg-white bg-opacity-70 flex items-center justify-center rounded-full">
                           <Loader2 className="w-8 h-8 text-green-600 animate-spin" />
                         </div>

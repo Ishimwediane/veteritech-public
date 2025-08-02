@@ -3,9 +3,25 @@ import { useState, useEffect } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useRouter } from 'next/navigation';
 
+interface Farmer {
+  _id: string;
+  name: string;
+}
+
+interface Veterinarian {
+  _id: string;
+  name: string;
+}
+
+interface ChatModalProps {
+  farmer: Farmer;
+  veterinarian: Veterinarian;
+  onClose: () => void;
+}
+
 let socket: Socket | null = null;
 
-export default function ChatModal({ farmer, veterinarian, onClose }) {
+export default function ChatModal({ farmer, veterinarian, onClose }: ChatModalProps) {
   const [message, setMessage] = useState(`Hello ${farmer.name},\nI'm interested in your job post!`);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -18,7 +34,7 @@ export default function ChatModal({ farmer, veterinarian, onClose }) {
     });
 
     // Join chat room
-    socket.emit('joinChat', { farmerId: farmer.id, veterinarianId: veterinarian.id }, (response) => {
+    socket.emit('joinChat', { farmerId: farmer._id, veterinarianId: veterinarian._id }, (response: { sessionId: string }) => {
       console.log('joinChat response:', response);
       setSessionId(response.sessionId);
       setLoading(false);

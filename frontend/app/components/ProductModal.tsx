@@ -56,7 +56,7 @@ export const ProductModal = ({ product, onClose, onAddToCart, currentUser, setSe
       const res = await fetch(`https://veteritech.onrender.com/products/${product.id}/rate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating, comment, userId: user?.id }),
+        body: JSON.stringify({ rating, comment, userId: user?._id }),
       });
       const data = await res.json();
       if (data.success) {

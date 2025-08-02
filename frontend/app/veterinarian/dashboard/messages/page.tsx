@@ -8,7 +8,7 @@ import { FiSearch, FiMessageCircle, FiAlertTriangle } from 'react-icons/fi';
 import { getSocket } from '@/utils/socket';
 
 interface User {
-  id: number;
+  _id: string;
   name: string;
   email: string;
 }
@@ -106,13 +106,13 @@ const MessagesPage: React.FC = () => {
     const socket = getSocket(token);
     socket.on('chatMessage', (msg: ChatMessage) => {
       const currentConv = conversations.find((c) => c.id === activeChatId);
-      if (currentConv && msg.senderId === currentConv.farmer.id) {
+      if (currentConv && msg.senderId === parseInt(currentConv.farmer._id)) {
         setMessages(prev => [...prev, msg]);
       }
     });
     const currentConv = conversations.find((c) => c.id === activeChatId);
     if(currentConv) {
-        socket.emit('joinChat', { farmerId: currentConv.farmer.id, veterinarianId: currentConv.veterinarian.id });
+        socket.emit('joinChat', { farmerId: currentConv.farmer._id, veterinarianId: currentConv.veterinarian._id });
     }
     return () => { socket.off('chatMessage'); };
   }, [token, activeChatId, conversations]);
@@ -121,7 +121,7 @@ const MessagesPage: React.FC = () => {
     if (!newMessage.trim() || !activeChatId || !token) return;
     const activeConv = conversations.find((c) => c.id === activeChatId);
     if (!activeConv) return;
-    setMessages(prev => [...prev, { id: Date.now(), senderId: activeConv.veterinarian.id, receiverId: activeConv.farmer.id, content: newMessage, createdAt: new Date().toISOString() }]);
+    setMessages(prev => [...prev, { id: Date.now(), senderId: parseInt(activeConv.veterinarian._id), receiverId: parseInt(activeConv.farmer._id), content: newMessage, createdAt: new Date().toISOString() }]);
     const socket = getSocket(token);
     socket.emit('chatMessage', { sessionId: activeChatId, content: newMessage });
     setNewMessage('');
@@ -136,7 +136,7 @@ const MessagesPage: React.FC = () => {
     const toastId = toast.loading('Submitting report...');
     
     const reportPayload = {
-      reportedUserId: reportingUser.id,
+      reportedUserId: reportingUser._id,
       reason: ' ',
       description: description,
     };
@@ -174,7 +174,7 @@ const MessagesPage: React.FC = () => {
   });
 
   const activeConversation = conversations.find((c) => c.id === activeChatId);
-  const veterinarianId = activeConversation?.veterinarian?.id;
+  const veterinarianId = activeConversation?.veterinarian?._id ? parseInt(activeConversation.veterinarian._id) : undefined;
 
   return (
     <>

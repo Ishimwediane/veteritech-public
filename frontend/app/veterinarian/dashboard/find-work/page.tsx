@@ -16,7 +16,7 @@ import {
 
 // --- TYPE DEFINITIONS ---
 interface PostedBy {
-  id: number;
+  _id: string;
   name: string;
   email: string;
 }

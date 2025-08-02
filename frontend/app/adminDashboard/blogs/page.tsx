@@ -23,7 +23,7 @@ export default function BlogPage() {
 
   const exec = (command: string, value: string | null = null) => {
     if (document) {
-      document.execCommand(command, false, value);
+      document.execCommand(command, false, value || undefined);
     }
   };
 

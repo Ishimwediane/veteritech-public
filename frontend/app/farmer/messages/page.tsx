@@ -6,9 +6,10 @@ import Link from 'next/link';
 import { getSocket, disconnectSocket } from '@/utils/socket';
 import axios from 'axios';
 import toast, { Toaster } from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 
 interface User {
-  id: number;
+  _id: string;
   name: string;
   email: string;
 }
@@ -32,6 +33,7 @@ interface ChatMessage {
 }
 
 const MessagesPage: React.FC = () => {
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<ChatSession[]>([]);
   const [activeChatId, setActiveChatId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -82,8 +84,8 @@ const MessagesPage: React.FC = () => {
     if (!currentSession) return;
 
     const roomPayload = {
-      farmerId: currentSession.farmer.id,
-      veterinarianId: currentSession.veterinarian.id,
+      farmerId: currentSession.farmer._id,
+      veterinarianId: currentSession.veterinarian._id,
     };
 
     socket.emit('joinChat', roomPayload);
@@ -140,9 +142,9 @@ const MessagesPage: React.FC = () => {
 
     try {
       await axios.post(
-        `https://veteritech.onrender.com/users/users/${reportingUser.id}/report`,
+        `https://veteritech.onrender.com/users/users/${reportingUser._id}/report`,
         {
-          reportedUserId: reportingUser.id,
+          reportedUserId: reportingUser._id,
           reason: 'Violation',
           description: reportText.trim(),
         },
@@ -269,15 +271,14 @@ const MessagesPage: React.FC = () => {
                     <div
                       key={msg.id || idx}
                       className={`mb-4 flex ${
-                        msg.senderId === conversations.find((c) => c.id === activeChatId)?.farmer.id
+                        msg.senderId === parseInt(user?._id || '0')
                           ? 'justify-end'
                           : 'justify-start'
                       }`}
                     >
                       <div
                         className={`px-4 py-2 rounded-xl shadow max-w-xs break-words ${
-                          msg.senderId ===
-                          conversations.find((c) => c.id === activeChatId)?.farmer.id
+                          msg.senderId === parseInt(user?._id || '0')
                             ? 'bg-green-950 text-white'
                             : 'bg-gray-200 text-gray-800'
                         }`}
