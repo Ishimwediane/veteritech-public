@@ -51,8 +51,8 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
   'https://veteritech.onrender.com',
-  'https://veteritech-dtjh.vercel.app'
-
+  'https://veteritech-dtjh.vercel.app',
+  'https://veteritech-g88b.vercel.app'
 ];
 
 // ✅ Dynamically validate allowed origins
