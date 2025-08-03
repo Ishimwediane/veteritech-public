@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../../components/Sidebar';
-import { MoreVertical, Star, X } from 'lucide-react';
+import { MoreVertical, Star, X, Search, Filter } from 'lucide-react';
 
 interface VetRating {
   id: number;
@@ -37,6 +37,7 @@ export default function VeterinariansPage() {
   const [ratingFilter, setRatingFilter] = useState('all');
   const [selectedVet, setSelectedVet] = useState<Veterinarian | null>(null);
   const [showRatingsModal, setShowRatingsModal] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   const baseUrl = 'https://veteritech.onrender.com';
 
@@ -141,23 +142,44 @@ export default function VeterinariansPage() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col w-full">
         {/* Top Navbar */}
-        <div className="bg-white shadow px-6 py-4 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-green-900">Veterinarians</h2>
-          <div className="flex items-center gap-4">
-            <input
-              type="text"
-              placeholder="Search by name, email, or specialization..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="border rounded px-3 py-1 text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
-              style={{ minWidth: 250 }}
-            />
+        <div className="bg-white shadow px-4 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <h2 className="text-xl lg:text-2xl font-bold text-green-900 pl-8 lg:pl-0">Veterinarians</h2>
+          
+          {/* Search and Filters */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 w-full lg:w-auto">
+            {/* Search and Filter Row */}
+            <div className="flex gap-2 w-full lg:w-auto">
+              {/* Search Bar */}
+              <div className="relative flex-1 lg:flex-initial">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                <input
+                  type="text"
+                  placeholder="Search by name, email, or specialization..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="w-full lg:w-80 pl-10 pr-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
+                />
+              </div>
+              
+              {/* Filter Toggle for Mobile */}
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className="lg:hidden flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
+              >
+                <Filter size={16} />
+                Filters
+              </button>
+            </div>
+            
+            {/* Rating Filter */}
             <select
               value={ratingFilter}
               onChange={e => setRatingFilter(e.target.value)}
-              className="border rounded px-3 py-1 text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
+              className={`px-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700 ${
+                showFilters ? 'block' : 'hidden lg:block'
+              }`}
             >
               <option value="all">All Ratings</option>
               <option value="5">5 Stars</option>
@@ -171,24 +193,31 @@ export default function VeterinariansPage() {
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto">
-          <div className="bg-white p-6">
+        <div className="p-4 lg:p-6 overflow-y-auto flex-1">
+          <div className="bg-white p-4 lg:p-6 rounded-lg">
             {loading ? (
-              <p className="text-gray-600">Loading veterinarians...</p>
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+                <span className="ml-3 text-gray-600">Loading veterinarians...</span>
+              </div>
             ) : error ? (
-              <p className="text-red-600 font-medium">{error}</p>
+              <div className="text-center py-8">
+                <p className="text-red-600 font-medium">{error}</p>
+              </div>
             ) : filteredVeterinarians.length === 0 ? (
-              <p className="text-gray-600">No veterinarians found.</p>
+              <div className="text-center py-8">
+                <p className="text-gray-600">No veterinarians found.</p>
+              </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
                 {filteredVeterinarians.map((vet) => (
                   <div
                     key={vet.id}
-                    className="bg-white rounded-xl hover:shadow-2xl transition-all duration-200 transform hover:scale-105 p-5 flex flex-col"
+                    className="bg-white rounded-xl hover:shadow-lg transition-all duration-200 border border-gray-200 p-4 lg:p-5 flex flex-col"
                   >
                     <div className="mb-2 text-xs text-gray-400">ID: {vet.id}</div>
                     <div className="font-bold text-green-900 text-lg mb-1">{vet.name}</div>
-                    <div className="text-gray-700 mb-1 break-all">{vet.email}</div>
+                    <div className="text-gray-700 mb-1 break-all text-sm">{vet.email}</div>
                     {vet.specialization && (
                       <div className="text-sm mb-1">
                         <span className="font-medium">Specialization:</span> {vet.specialization}
@@ -200,10 +229,16 @@ export default function VeterinariansPage() {
                       </div>
                     )}
                     <div className="text-sm mb-1">
-                      <span className="font-medium">Active:</span> {vet.isActive ? 'Yes' : 'No'}
+                      <span className="font-medium">Active:</span> 
+                      <span className={vet.isActive ? 'text-green-600' : 'text-red-600'}>
+                        {vet.isActive ? ' Yes' : ' No'}
+                      </span>
                     </div>
                     <div className="text-sm mb-1">
-                      <span className="font-medium">Verified:</span> {vet.isVerified ? 'Yes' : 'No'}
+                      <span className="font-medium">Verified:</span> 
+                      <span className={vet.isVerified ? 'text-green-600' : 'text-red-600'}>
+                        {vet.isVerified ? ' Yes' : ' No'}
+                      </span>
                     </div>
                     
                     {/* Rating Section */}
@@ -237,15 +272,15 @@ export default function VeterinariansPage() {
 
         {/* Ratings Modal */}
         {showRatingsModal && selectedVet && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-            <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-2xl max-h-[80vh] overflow-y-auto relative">
+          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4">
+            <div className="bg-white p-4 lg:p-6 rounded-xl shadow-lg w-full max-w-2xl max-h-[80vh] overflow-y-auto relative">
               <button
                 onClick={() => setShowRatingsModal(false)}
-                className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+                className="absolute top-3 right-3 text-gray-500 hover:text-gray-700 p-1"
               >
                 <X size={20} />
               </button>
-              <h3 className="text-xl font-semibold mb-4 text-green-800">
+              <h3 className="text-lg lg:text-xl font-semibold mb-4 text-green-800 pr-8">
                 Reviews for {selectedVet.name}
               </h3>
               <div className="mb-4">
@@ -263,7 +298,7 @@ export default function VeterinariansPage() {
                 <div className="space-y-4">
                   {selectedVet.ratings.map((rating) => (
                     <div key={rating.id} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
                           {renderStars(rating.rating)}
                           <span className="font-medium">{rating.farmer.name}</span>
