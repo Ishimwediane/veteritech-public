@@ -86,7 +86,6 @@ const DashboardHome: React.FC = () => {
           const allPendingJobs = response.data.jobs || [];
           let matchedJobs = allPendingJobs;
 
-          // --- CHANGE #3: Filter using user's 'address' ---
           if (typedCurrentUser.address) {
             const userAddress = typedCurrentUser.address.toLowerCase().trim();
             matchedJobs = allPendingJobs.filter(job => 
