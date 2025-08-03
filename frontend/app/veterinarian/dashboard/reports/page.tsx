@@ -3,7 +3,7 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import axios from 'axios';
 
-// A type for the report object for better TypeScript support
+// --- INTERFACES ---
 interface Report {
   id: number;
   jobTitle: string;
@@ -16,8 +16,18 @@ interface Report {
   createdAt: string;
 }
 
-// The initial state for the form, used for both setup and resetting
-const initialFormData = {
+interface FormData {
+  jobTitle: string;
+  animalTreated: string;
+  ownerEmail: string;
+  ownerLocation: string;
+  diagnosis: string;
+  treatmentDescription: string;
+  vaccination: string;
+}
+
+// --- INITIAL STATE & CONSTANTS ---
+const initialFormData: FormData = {
   jobTitle: '',
   animalTreated: '',
   ownerEmail: '',
@@ -26,145 +36,173 @@ const initialFormData = {
   treatmentDescription: '',
   vaccination: '',
 };
-
 const API_URL = 'https://veteritech.onrender.com/reports/myreports';
 
+
+// --- REUSABLE COMPONENTS ---
+
+// Reusable Alert component for feedback
+const Alert = ({ message, type }: { message: string | null; type: 'success' | 'error' }) => {
+  if (!message) return null;
+  const styles = type === 'error'
+    ? 'bg-red-100 border-red-400 text-red-700'
+    : 'bg-green-100 border-green-400 text-green-700';
+  return (
+    <div className={`border px-4 py-3 rounded-md mb-6 ${styles}`} role="alert">
+      <span>{message}</span>
+    </div>
+  );
+};
+
+// CORRECT FormInput component that passes all props through
+const FormInput = ({ label, name, ...props }: any) => (
+  <div>
+    <label htmlFor={name} className="block text-sm font-medium text-gray-700 mb-1">
+      {label}
+    </label>
+    <input
+      id={name}
+      name={name}
+      {...props} // <-- THIS IS THE FIX. It passes value, onChange, etc.
+      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-600 focus:border-green-600"
+    />
+  </div>
+);
+
+// CORRECT FormTextarea component
+const FormTextarea = ({ label, name, ...props }: any) => (
+  <div>
+    <label htmlFor={name} className="block text-sm font-medium text-gray-700 mb-1">
+      {label}
+    </label>
+    <textarea
+      id={name}
+      name={name}
+      {...props} // <-- THIS IS THE FIX. It passes value, onChange, etc.
+      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-600 focus:border-green-600 resize-none"
+    />
+  </div>
+);
+
+
+// --- MAIN PAGE COMPONENT ---
 const ReportsPage = () => {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [formData, setFormData] = useState(initialFormData);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [formData, setFormData] = useState<FormData>(initialFormData);
 
-  // This effect runs once when the component mounts to fetch existing reports
   useEffect(() => {
     const fetchReports = async () => {
       setLoading(true);
       setError(null);
-
-      // FIX: Use 'authToken' which is the correct key from your localStorage
       const token = localStorage.getItem('authToken');
-
-      // Guard Clause: If no token is found, stop the process and show an error.
       if (!token) {
         setError('Authentication error. Please log in again.');
         setLoading(false);
         return;
       }
-
       try {
-        const response = await axios.get(API_URL, {
+        const response = await axios.get<{ reports: Report[] }>(API_URL, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        setReports(response.data.reports);
+        const sortedReports = response.data.reports.sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        setReports(sortedReports);
       } catch (err: any) {
-        console.error('Error fetching reports:', err);
-        const errorMessage = err.response?.data?.message || 'Failed to fetch reports. Your session may have expired.';
-        setError(errorMessage);
+        setError(err.response?.data?.message || 'Failed to fetch reports.');
       } finally {
         setLoading(false);
       }
     };
-
     fetchReports();
-  }, []); // The empty array [] ensures this runs only once.
+  }, []);
 
-  // Handles changes to any of the form inputs
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Handles the submission of the new report form
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-
-    // FIX: Use 'authToken' here as well for the POST request
+    setSuccessMessage(null);
     const token = localStorage.getItem('authToken');
-
-    // Guard Clause: Ensure the user is still logged in before submitting.
     if (!token) {
-      setError('Authentication error. Please log in again to submit a report.');
+      setError('Authentication error. Please log in again.');
       setSubmitting(false);
       return;
     }
-
     try {
-      const response = await axios.post(API_URL, formData, {
+      const response = await axios.post<{ report: Report }>(API_URL, formData, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
-      const newReport = response.data.report || response.data;
-      setReports([newReport, ...reports]); // Add new report to the top of the list
-      setFormData(initialFormData); // Reset the form fields
-      alert('Report successfully saved and sent to farmer.');
+      setReports([response.data.report, ...reports]);
+      setFormData(initialFormData);
+      setSuccessMessage('Report successfully saved and sent.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      console.error('Error submitting report:', err);
-      const errorMessage = err.response?.data?.message || 'Failed to save report. Please check all fields and try again.';
-      setError(errorMessage);
+      setError(err.response?.data?.message || 'Failed to save report.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-16">
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        <h2 className="text-3xl font-bold mb-6 text-gray-800">Veterinarian Reports</h2>
+    <div className="min-h-screen bg-gray-100 pt-16 pb-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <header className="mb-10">
+          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">Veterinarian Dashboard</h1>
+          <p className="mt-2 text-lg text-gray-600">Create new reports and view your submission history.</p>
+        </header>
 
-        {/* --- New Report Form --- */}
-        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow-md mb-10">
-          <h3 className="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">Create New Report</h3>
-          
-          {error && <p className="text-red-600 bg-red-100 p-3 rounded-md mb-4">{error}</p>}
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input type="text" name="jobTitle" value={formData.jobTitle} onChange={handleChange} placeholder="Job Title (e.g., Annual Checkup)" required className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700" />
-            <input type="text" name="animalTreated" value={formData.animalTreated} onChange={handleChange} placeholder="Animal Treated (e.g., Cow)" required className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700" />
-            <input type="email" name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} placeholder="Farmer's Email" required className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700" />
-            <input type="text" name="ownerLocation" value={formData.ownerLocation} onChange={handleChange} placeholder="Farmer's Location" required className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700" />
-          </div>
-          
-          <div className="mt-4">
-            <textarea name="diagnosis" value={formData.diagnosis} onChange={handleChange} placeholder="Diagnosis" required rows={3} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700 resize-none" />
-          </div>
-          <div className="mt-4">
-            <textarea name="treatmentDescription" value={formData.treatmentDescription} onChange={handleChange} placeholder="Treatment Description" required rows={3} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700 resize-none" />
-          </div>
-          <div className="mt-4">
-            <input type="text" name="vaccination" value={formData.vaccination} onChange={handleChange} placeholder="Vaccination (e.g., Rabies Shot, or N/A)" className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-green-700" />
-          </div>
-
-          <div className="mt-6">
-            <button type="submit" disabled={submitting} className="w-full sm:w-auto bg-green-700 text-white px-6 py-2 rounded-md font-semibold hover:bg-green-800 transition disabled:opacity-50 disabled:cursor-not-allowed">
-              {submitting ? 'Submitting...' : 'Save & Send Report'}
-            </button>
-          </div>
-        </form>
-
-        {/* --- Previous Reports List --- */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">Previous Reports</h3>
-          {loading ? (
-            <p className="text-center text-gray-500 py-4">Loading reports...</p>
-          ) : reports.length === 0 && !error ? (
-            <p className="text-center text-gray-500 py-4">No reports found. Create your first one above!</p>
-          ) : (
-            <div className="space-y-4">
-              {reports.map((report) => (
-                <div key={report.id} className="bg-gray-50 p-4 rounded-md border border-gray-200">
-                  <p className="font-bold text-gray-800">{report.jobTitle}</p>
-                  <p><strong className="font-semibold">Animal:</strong> {report.animalTreated}</p>
-                  <p><strong className="font-semibold">Farmer:</strong> {report.ownerEmail} ({report.ownerLocation})</p>
-                  <p><strong className="font-semibold">Diagnosis:</strong> {report.diagnosis}</p>
-                  <p><strong className="font-semibold">Treatment:</strong> {report.treatmentDescription}</p>
-                  {report.vaccination && <p><strong className="font-semibold">Vaccination:</strong> {report.vaccination}</p>}
-                  <p className="text-xs text-gray-500 mt-2">Created: {new Date(report.createdAt).toLocaleDateString()}</p>
-                </div>
-              ))}
+        <div className="bg-white p-6 sm:p-8 rounded-xl shadow-lg mb-12">
+          <h2 className="text-2xl font-semibold mb-6 text-gray-800">Create New Report</h2>
+          <Alert message={error} type="error" />
+          <Alert message={successMessage} type="success" />
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormInput label="Job Title" name="jobTitle" value={formData.jobTitle} onChange={handleChange} placeholder="e.g., Annual Checkup" required />
+              <FormInput label="Animal Treated" name="animalTreated" value={formData.animalTreated} onChange={handleChange} placeholder="e.g., Holstein Cow" required />
+              <FormInput label="Farmer's Email" name="ownerEmail" type="email" value={formData.ownerEmail} onChange={handleChange} placeholder="farmer@example.com" required />
+              <FormInput label="Farmer's Location" name="ownerLocation" value={formData.ownerLocation} onChange={handleChange} placeholder="e.g., Springfield" required />
             </div>
-          )}
+            <FormTextarea label="Diagnosis" name="diagnosis" value={formData.diagnosis} onChange={handleChange} placeholder="Detailed diagnosis of the animal's condition." required rows={4} />
+            <FormTextarea label="Treatment Description" name="treatmentDescription" value={formData.treatmentDescription} onChange={handleChange} placeholder="Description of the treatment administered." required rows={4} />
+            <FormInput label="Vaccination" name="vaccination" value={formData.vaccination} onChange={handleChange} placeholder="e.g., Rabies Shot, or N/A" />
+            <div className="pt-2">
+              <button type="submit" disabled={submitting} className="w-full sm:w-auto inline-flex justify-center items-center px-8 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-700 hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                {submitting ? 'Submitting...' : 'Save & Send Report'}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div>
+          <h2 className="text-2xl font-semibold mb-6 text-gray-800">Previous Reports</h2>
+          {loading ? <div className="text-center text-gray-600 py-8">Loading reports...</div>
+            : reports.length === 0 && !error ? <div className="text-center text-gray-500 py-8 bg-white rounded-xl shadow-sm">No reports found. Create your first one above!</div>
+            : <div className="space-y-6">
+                {reports.map((report) => (
+                  <div key={report.id} className="bg-white p-5 rounded-xl shadow-md border border-gray-200 transition-shadow hover:shadow-lg">
+                    <div className="flex justify-between items-start">
+                      <h3 className="text-lg font-bold text-gray-900">{report.jobTitle}</h3>
+                      <p className="text-sm text-gray-500 flex-shrink-0 ml-4">{new Date(report.createdAt).toLocaleDateString()}</p>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                      <div className="pt-2"><dt className="font-semibold text-gray-600">Animal</dt><dd className="text-gray-800">{report.animalTreated}</dd></div>
+                      <div className="pt-2"><dt className="font-semibold text-gray-600">Farmer</dt><dd className="text-gray-800">{report.ownerEmail} ({report.ownerLocation})</dd></div>
+                      <div className="pt-2"><dt className="font-semibold text-gray-600">Diagnosis</dt><dd className="text-gray-800">{report.diagnosis}</dd></div>
+                      <div className="pt-2"><dt className="font-semibold text-gray-600">Treatment</dt><dd className="text-gray-800">{report.treatmentDescription}</dd></div>
+                      {report.vaccination && <div className="pt-2"><dt className="font-semibold text-gray-600">Vaccination</dt><dd className="text-gray-800">{report.vaccination}</dd></div>}
+                    </dl>
+                  </div>
+                ))}
+              </div>
+          }
         </div>
       </div>
     </div>

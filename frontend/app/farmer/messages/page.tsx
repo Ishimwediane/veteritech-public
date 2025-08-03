@@ -247,19 +247,20 @@ const MessagesPage: React.FC = () => {
         <div className="flex-1 flex flex-col">
           {activeChatId && activeVet ? (
             <>
-              <div className="p-4 bg-white flex items-center justify-between border-b border-gray-200 shadow-sm">
-                <h2 className="text-lg font-bold text-green-950">{`Chat with ${activeVet.name}`}</h2>
-                <button
-                  onClick={() => {
-                    setReportingUser(activeVet);
-                    setIsReportModalOpen(true);
-                  }}
-                  title={`Report ${activeVet.name}`}
-                  className="text-red-600 hover:text-red-800 transition ml-auto"
-                >
-                  <FiAlertTriangle size={24} />
-                </button>
-              </div>
+             <div className="p-4 bg-white flex items-center justify-between border-b border-gray-200 shadow-sm">
+  <h2 className="text-lg font-bold text-green-950">{`Chat with ${activeVet.name}`}</h2>
+  <button
+    onClick={() => {
+      setReportingUser(activeVet);
+      setIsReportModalOpen(true);
+    }}
+    title={`Report ${activeVet.name}`}
+    className="text-red-600 hover:text-red-800 transition ml-auto flex items-center gap-1"
+  >
+    <FiAlertTriangle size={20} />
+    <span>Report Vet</span>
+  </button>
+</div>
 
               <div className="flex-1 p-6 overflow-y-auto bg-gray-50">
                 {loadingMessages ? (
@@ -344,6 +345,9 @@ const MessagesPage: React.FC = () => {
             <h2 className="text-lg font-bold text-green-950 mb-4">
               Report {activeVet.name}
             </h2>
+            <p className="text-gray-600 mb-4">
+          Please provide a brief description of why you are reporting this user.
+        </p>
             <textarea
               rows={4}
               className="w-full border border-gray-300 rounded-lg p-3 mb-4 focus:outline-none focus:ring focus:ring-green-300"
