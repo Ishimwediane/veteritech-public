@@ -267,18 +267,17 @@ export default function ProductsPage() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 flex flex-col overflow-y-auto">
+      <div className="flex-1 flex flex-col w-full overflow-y-auto">
         {/* Navbar */}
-        <div className="bg-white shadow px-6 py-4 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-green-900">Product Catalog</h2>
-          <Menu className="text-green-800 cursor-pointer md:hidden" />
+        <div className="bg-white shadow px-4 lg:px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl lg:text-2xl font-bold text-green-900 pl-8 lg:pl-0">Product Catalog</h2>
         </div>
 
         {/* Add Product Button */}
-        <div className="p-6">
+        <div className="p-4 lg:p-6">
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-green-800 text-white px-6 py-2 rounded hover:bg-green-700 flex items-center gap-2"
+            className="bg-green-800 text-white px-4 lg:px-6 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2"
           >
             <PlusCircle size={18} />
             Add Product
@@ -286,18 +285,18 @@ export default function ProductsPage() {
         </div>
 
         {/* Success/Error Messages */}
-        {successMsg && <p className="px-6 text-green-700 font-medium">{successMsg}</p>}
-        {errorMsg && <p className="px-6 text-red-600 font-medium">{errorMsg}</p>}
+        {successMsg && <p className="px-4 lg:px-6 text-green-700 font-medium">{successMsg}</p>}
+        {errorMsg && <p className="px-4 lg:px-6 text-red-600 font-medium">{errorMsg}</p>}
 
         {/* Toggle & Filters */}
-        <div className="px-6 flex items-center gap-4 justify-between">
+        <div className="px-4 lg:px-6 flex flex-col lg:flex-row lg:items-center gap-4 justify-between">
           <button
             onClick={() => setShowProducts(!showProducts)}
-            className="mb-6 text-sm bg-green-800 text-white px-4 py-2 rounded hover:bg-green-700 transition"
+            className="text-sm bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition"
           >
             {showProducts ? 'Hide Products' : 'View Products'}
           </button>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <label className="flex items-center gap-2 text-green-900 font-medium cursor-pointer">
               <input
                 type="checkbox"
@@ -327,11 +326,11 @@ export default function ProductsPage() {
 
         {/* Product Grid */}
         {showProducts && (
-          <div className="px-6 pb-10 grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
+          <div className="px-4 lg:px-6 pb-10 grid gap-4 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProducts.map((product) => (
               <div
                 key={product.id}
-                className="bg-white rounded-xl shadow-md hover:shadow-xl transition overflow-hidden relative"
+                className="bg-white rounded-xl shadow-md hover:shadow-lg transition overflow-hidden relative border border-gray-200"
               >
                 <img
                   src={product.photo}
