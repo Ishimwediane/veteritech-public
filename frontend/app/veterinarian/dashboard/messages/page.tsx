@@ -8,7 +8,7 @@ import { FiSearch, FiMessageCircle, FiAlertTriangle, FiMenu } from 'react-icons/
 import { getSocket } from '@/utils/socket';
 
 interface User {
-  _id: string;
+  id: string;
   name: string;
   email: string;
 }
@@ -178,7 +178,7 @@ const MessagesPage: React.FC = () => {
   });
 
   const activeConversation = conversations.find((c) => c.id === activeChatId);
-  const veterinarianId = activeConversation?.veterinarian?._id ? parseInt(activeConversation.veterinarian._id) : undefined;
+  const veterinarianId = activeConversation?.veterinarian?.id ? parseInt(activeConversation.veterinarian.id) : undefined;
 
   return (
     <>

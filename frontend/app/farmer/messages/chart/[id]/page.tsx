@@ -26,7 +26,7 @@ const ChatPage: React.FC = () => {
     // Join or create a chat session
     socketRef.current.emit(
       'joinChat',
-      { farmerId: user._id, veterinarianId },
+      { farmerId: user.id, veterinarianId },
       (response: any) => {
         setSessionId(response.sessionId);
 
@@ -62,11 +62,11 @@ const ChatPage: React.FC = () => {
         {messages.map((msg, idx) => (
           <div
             key={idx}
-            className={`mb-2 ${msg.senderId === user?._id ? 'text-right' : 'text-left'}`}
+            className={`mb-2 ${msg.senderId === user?.id ? 'text-right' : 'text-left'}`}
           >
             <div
               className={`inline-block px-3 py-2 rounded-lg ${
-                msg.senderId === user?._id ? 'bg-green-200' : 'bg-gray-200'
+                msg.senderId === user?.id ? 'bg-green-200' : 'bg-gray-200'
               }`}
             >
               {msg.content}

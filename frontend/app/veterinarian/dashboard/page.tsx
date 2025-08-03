@@ -89,7 +89,7 @@ const DashboardHome: React.FC = () => {
           // --- CHANGE #3: Filter using user's 'address' ---
           if (typedCurrentUser.address) {
             const userAddress = typedCurrentUser.address.toLowerCase().trim();
-            matchedJobs = allPendingJobs.filter(job => 
+            matchedJobs = allPendingJobs.filter((job: Job) => 
               job.location.toLowerCase().trim() === userAddress
             );
           }

@@ -4,12 +4,12 @@ import { io, Socket } from 'socket.io-client';
 import { useRouter } from 'next/navigation';
 
 interface Farmer {
-  _id: string;
+  id: string;
   name: string;
 }
 
 interface Veterinarian {
-  _id: string;
+  id: string;
   name: string;
 }
 
@@ -34,7 +34,7 @@ export default function ChatModal({ farmer, veterinarian, onClose }: ChatModalPr
     });
 
     // Join chat room
-    socket.emit('joinChat', { farmerId: farmer._id, veterinarianId: veterinarian._id }, (response: { sessionId: string }) => {
+    socket.emit('joinChat', { farmerId: farmer.id, veterinarianId: veterinarian.id }, (response: { sessionId: string }) => {
       console.log('joinChat response:', response);
       setSessionId(response.sessionId);
       setLoading(false);

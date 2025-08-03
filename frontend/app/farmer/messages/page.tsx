@@ -9,7 +9,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 
 interface User {
-  _id: string;
+  id: string;
   name: string;
   email: string;
 }
@@ -84,8 +84,8 @@ const MessagesPage: React.FC = () => {
     if (!currentSession) return;
 
     const roomPayload = {
-      farmerId: currentSession.farmer._id,
-      veterinarianId: currentSession.veterinarian._id,
+      farmerId: currentSession.farmer.id,
+      veterinarianId: currentSession.veterinarian.id,
     };
 
     socket.emit('joinChat', roomPayload);
@@ -142,9 +142,9 @@ const MessagesPage: React.FC = () => {
 
     try {
       await axios.post(
-        `https://veteritech.onrender.com/users/users/${reportingUser._id}/report`,
+        `https://veteritech.onrender.com/users/users/${reportingUser.id}/report`,
         {
-          reportedUserId: reportingUser._id,
+                      reportedUserId: reportingUser.id,
           reason: 'Violation',
           description: reportText.trim(),
         },
@@ -272,14 +272,14 @@ const MessagesPage: React.FC = () => {
                     <div
                       key={msg.id || idx}
                       className={`mb-4 flex ${
-                        msg.senderId === parseInt(user?._id || '0')
+                        msg.senderId === parseInt(user?.id || '0')
                           ? 'justify-end'
                           : 'justify-start'
                       }`}
                     >
                       <div
                         className={`px-4 py-2 rounded-xl shadow max-w-xs break-words ${
-                          msg.senderId === parseInt(user?._id || '0')
+                          msg.senderId === parseInt(user?.id || '0')
                             ? 'bg-green-950 text-white'
                             : 'bg-gray-200 text-gray-800'
                         }`}

@@ -247,13 +247,13 @@ export default function VeterinariansPage() {
   ) => {
     const file = event.target.files?.[0];
     if (!file || !user || user.role !== "veterinarian") return;
-    setUploadingVetId(user._id);
+    setUploadingVetId(user.id);
     setUploadError(null);
     const formData = new FormData();
     formData.append("profileImage", file);
     try {
       const response = await fetch(
-        `https://veteritech.onrender.com/users/veterinarians/${user._id}/profile-picture`,
+        `https://veteritech.onrender.com/users/veterinarians/${user.id}/profile-picture`,
         {
           method: "POST",
           body: formData,
@@ -265,7 +265,7 @@ export default function VeterinariansPage() {
       const result = await response.json();
       setVeterinarians((prevVets) =>
         prevVets.map((vet) =>
-                     vet.id === parseInt(user._id)
+                     vet.id === parseInt(user.id)
             ? { ...vet, profilePictureUrl: result.data.newUrl }
             : vet
         )
@@ -367,7 +367,7 @@ export default function VeterinariansPage() {
                          const isCurrentUser =
                isAuthenticated &&
                user?.role === "veterinarian" &&
-                               parseInt(user._id) === vet.id;
+                               parseInt(user.id) === vet.id;
 
             return (
               <motion.div

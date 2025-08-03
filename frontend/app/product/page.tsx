@@ -43,7 +43,7 @@ const ProductsPage = () => {
       await fetch(`https://veteritech.onrender.com/products/${productId}/click`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: currentUser?._id }),
+        body: JSON.stringify({ userId: currentUser?.id }),
       });
     } catch (e) {
     }
