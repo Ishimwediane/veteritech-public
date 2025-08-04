@@ -7,7 +7,7 @@ export default function Home() {
     <div>
       <main>
         <Header />
-        <Hero />
+        <Hero
         <Footer />
       </main>
     </div>

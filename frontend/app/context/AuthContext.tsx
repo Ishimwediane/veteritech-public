@@ -1,17 +1,23 @@
-'use client';
+"use client";
 
-import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useCart } from './CartContext'; 
+import React, {
+  createContext,
+  useState,
+  useContext,
+  ReactNode,
+  useEffect,
+} from "react";
+import { useRouter } from "next/navigation";
+import { useCart } from "./CartContext";
+import axios from "axios";
 
-
+// --- STEP 1: Standardize the User interface. Remove 'location'. ---
 export interface User {
-  id(id: any): unknown;
-  _id: string; 
+  id: string;
   name: string;
   email: string;
-  role: 'user' | 'farmer' | 'veterinarian' | 'admin';
-  location?: string; 
+  role: "user" | "farmer" | "veterinarian" | "admin";
+  address?: string; // We will use 'address' consistently.
   specialization?: string[];
   availability?: string;
   photoUrl?: string;
@@ -20,94 +26,121 @@ export interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (userData: Omit<User, 'token' | 'location'> & { address?: string }, token: string) => void;
+  login: (userData: Omit<User, "token">, token: string) => void;
   logout: () => void;
-  updateUser: (updatedData: Partial<User>) => void; 
+  updateUser: (updatedData: Partial<User>) => void;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const API_BASE_URL = "https://veteritech.onrender.com";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const { clearCart } = useCart(); 
+  const { clearCart } = useCart();
 
+  // --- STEP 2: Make the useEffect hook robust. Fetch fresh profile from server. ---
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    const userDataString = localStorage.getItem('userData');
+    const initializeAuth = async () => {
+      const token = localStorage.getItem("authToken");
+      if (token) {
+        try {
+          // Use the token to get the LATEST user profile from the server
+          const response = await axios.get(`${API_BASE_URL}/auth/profile`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
 
-    if (token && userDataString) {
-      try {
-        const storedUser = JSON.parse(userDataString);
-        
-        const completeUserForState = { 
-          ...storedUser, 
-          token: token,
-          location: storedUser.address 
-        };
-        delete completeUserForState.address; 
-        
-        setUser(completeUserForState);
+          // The response.data has the full user profile (including 'address')
+          const fullUser: User = { ...response.data, token };
 
-      } catch (error) {
-        console.error("Failed to parse user data from localStorage", error);
-        localStorage.clear();
+          setUser(fullUser);
+          // Store the full, correct user object in localStorage
+          localStorage.setItem("userData", JSON.stringify(fullUser));
+        } catch (error) {
+          console.error(
+            "Auth token is invalid or expired, logging out.",
+            error
+          );
+          logout(); // Clears invalid token and data
+        }
       }
-    }
-    setIsLoading(false);
-  }, []);
-
-  const login = (userDataFromApi: Omit<User, 'token' | 'location'> & { address?: string }, token: string) => {
-    const { address, ...restOfUserData } = userDataFromApi;
-
-    const completeUserForState: User = { 
-      ...restOfUserData, 
-      location: address, 
-      token: token
+      setIsLoading(false);
     };
-    setUser(completeUserForState);
 
-    localStorage.setItem('userData', JSON.stringify(userDataFromApi));
-    localStorage.setItem('authToken', token);
-    
+    initializeAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // The empty dependency array is correct here, it should only run once.
+
+  // --- STEP 3: Simplify the login function. No more renaming. ---
+  const login = (userDataFromApi: Omit<User, "token">, token: string) => {
+    // The user object is now perfect as-is. Just add the token.
+    const completeUser: User = {
+      ...userDataFromApi,
+      token: token,
+    };
+
+    setUser(completeUser);
+    localStorage.setItem("userData", JSON.stringify(completeUser)); // Store the whole object
+    localStorage.setItem("authToken", token);
+
     switch (userDataFromApi.role) {
-      case 'farmer': router.push('/farmer/dashboard'); break;
-      case 'veterinarian': router.push('/veterinarian/dashboard'); break;
-      case 'admin': router.push('/adminDashboard/admin'); break;
-      default: router.push('/');
+      case "farmer":
+        router.push("/farmer/dashboard");
+        break;
+      case "veterinarian":
+        router.push("/veterinarian/dashboard");
+        break;
+      case "admin":
+        router.push("/adminDashboard/admin");
+        break;
+      default:
+        router.push("/");
     }
   };
 
-  const logout = () => {
-    clearCart();
-    localStorage.removeItem('userData');
-    localStorage.removeItem('authToken');
-    setUser(null);
-    router.push('/login');
-  };
-  
+  // --- STEP 4: Simplify the updateUser function. ---
   const updateUser = (updatedData: Partial<User>) => {
-    setUser(currentUser => {
+    setUser((currentUser) => {
       if (!currentUser) return null;
-      
+
+      // Merge the old state with the new data. Simple and clean.
       const newUserState = { ...currentUser, ...updatedData };
 
-      const { token, location, ...userDataToStore } = newUserState;
-      const finalDataForStorage = { ...userDataToStore, address: location };
-      
-      localStorage.setItem('userData', JSON.stringify(finalDataForStorage));
-      
+      // Save the updated, complete user object back to localStorage.
+      localStorage.setItem("userData", JSON.stringify(newUserState));
+
       return newUserState;
     });
   };
 
-  const value = { user, login, logout, updateUser, isAuthenticated: !!user, isLoading };
+  const logout = () => {
+    clearCart();
+    localStorage.removeItem("userData");
+    localStorage.removeItem("authToken");
+    setUser(null);
+    router.push("/login");
+  };
+
+  const value = {
+    user,
+    login,
+    logout,
+    updateUser,
+    isAuthenticated: !!user,
+    isLoading,
+  };
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading Application...</div>; 
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <p className="text-lg font-semibold text-gray-700">
+          Loading Application...
+        </p>
+      </div>
+    );
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -116,7 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };

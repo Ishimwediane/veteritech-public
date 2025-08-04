@@ -21,8 +21,9 @@ interface Job {
   postedBy: PostedBy;
 }
 
+// --- CHANGE #1: Update interface to use 'address' ---
 interface CurrentUser extends AuthUser {
-  location?: string;
+  address?: string; // Changed from 'location' to 'address'
   specialization?: string[];
 }
 
@@ -56,6 +57,7 @@ const DashboardHome: React.FC = () => {
 
   const { user: currentUser } = useAuth();
 
+  // --- UPDATED useEffect ---
   useEffect(() => {
     const typedCurrentUser = currentUser as CurrentUser | null;
 
@@ -71,19 +73,31 @@ const DashboardHome: React.FC = () => {
       const token = typedCurrentUser.token;
       
       try {
-        let response;
         if (activeTab === 'Best Matches') {
-          if (!typedCurrentUser.location) {
-              toast.error("Your profile location is missing. Showing all jobs.");
+          // --- CHANGE #2: Check for user's 'address' ---
+          if (!typedCurrentUser.address) {
+            toast.error("Your profile address is missing. Showing all available jobs.");
           }
-          response = await axios.get(`${API_BASE_URL}/jobs/pendingjobs`, {
-            params: { location: typedCurrentUser.location || '' }, 
+          
+          const response = await axios.get(`${API_BASE_URL}/jobs/pendingjobs`, {
             headers: { Authorization: `Bearer ${token}` },
           });
-          setJobs(response.data.jobs || []);
+
+          const allPendingJobs = response.data.jobs || [];
+          let matchedJobs = allPendingJobs;
+
+          // --- CHANGE #3: Filter using user's 'address' ---
+          if (typedCurrentUser.address) {
+            const userAddress = typedCurrentUser.address.toLowerCase().trim();
+            matchedJobs = allPendingJobs.filter(job => 
+              job.location.toLowerCase().trim() === userAddress
+            );
+          }
+          
+          setJobs(matchedJobs);
 
         } else if (activeTab === 'Saved Jobs') {
-          response = await axios.get(`${API_BASE_URL}/jobs/mysavedjob`, {
+          const response = await axios.get(`${API_BASE_URL}/jobs/mysavedjob`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           setJobs(response.data.jobs || []);
@@ -137,7 +151,7 @@ const DashboardHome: React.FC = () => {
                   className={
                     (activeTab === tab.name
                       ? 'border-green-800 text-green-800'
-                      : 'border-transparent text-gray-500 hover:text-green-800 hover:border-gray-400') +
+                      : 'border-transparent text-gray-500  hover:text-green-800 hover:border-gray-400') +
                     ' whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg focus:outline-none transition-colors'
                   }
                 >
@@ -190,7 +204,7 @@ const DashboardHome: React.FC = () => {
               ))
             ) : (
               <EmptyState 
-                message={activeTab === 'Saved Jobs' ? 'You have no saved jobs' : `No jobs found`}
+                message={activeTab === 'Saved Jobs' ? 'You have no saved jobs' : `No matching jobs found`}
                 details={activeTab === 'Saved Jobs' ? 'Jobs you save will appear here.' : 'Try checking back later or browse all jobs.'}
               />
             )}
