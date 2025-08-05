@@ -102,8 +102,8 @@ export const uploadCV = asyncHandler(async (
           portfolioId: portfolio.id,
           title: exp.title,
           company: exp.company,
-          startDate: exp.startDate ? new Date(exp.startDate) : null,
-          endDate: exp.endDate ? new Date(exp.endDate) : null,
+          startDate: exp.startDate ? new Date(exp.startDate) : undefined,
+          endDate: exp.endDate ? new Date(exp.endDate) : undefined,
           current: exp.current || false,
           description: exp.description,
           achievements: exp.achievements
@@ -130,8 +130,8 @@ export const uploadCV = asyncHandler(async (
           portfolioId: portfolio.id,
           name: cert.name,
           issuingOrganization: cert.issuingOrganization,
-          issueDate: cert.issueDate ? new Date(cert.issueDate) : null,
-          expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+          issueDate: cert.issueDate ? new Date(cert.issueDate) : undefined,
+          expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : undefined,
           credentialId: cert.credentialId
         }))
       );
@@ -165,7 +165,7 @@ export const uploadCV = asyncHandler(async (
     res.status(500).json({
       success: false,
       message: 'Failed to process CV',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      errors: { general: [error instanceof Error ? error.message : 'Unknown error'] }
     });
   }
 });

@@ -1,5 +1,5 @@
-import * as pdf from 'pdf-parse';
-import * as mammoth from 'mammoth';
+import pdf from 'pdf-parse';
+import mammoth from 'mammoth';
 
 export interface ExtractedText {
   text: string;

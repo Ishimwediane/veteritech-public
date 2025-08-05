@@ -183,14 +183,14 @@ Important notes:
     // Clean and validate dates
     data.experience = data.experience.map(exp => ({
       ...exp,
-      startDate: this.validateDate(exp.startDate),
-      endDate: this.validateDate(exp.endDate)
+      startDate: this.validateDate(exp.startDate) || undefined,
+      endDate: this.validateDate(exp.endDate) || undefined
     }));
 
     data.certifications = data.certifications.map(cert => ({
       ...cert,
-      issueDate: this.validateDate(cert.issueDate),
-      expiryDate: this.validateDate(cert.expiryDate)
+      issueDate: this.validateDate(cert.issueDate) || undefined,
+      expiryDate: this.validateDate(cert.expiryDate) || undefined
     }));
 
     return data;
