@@ -70,6 +70,26 @@ export const errorHandler = (
     return;
   }
 
+  // Multer errors
+  if (error.name === 'MulterError') {
+    let message = 'File upload error';
+    let statusCode = 400;
+
+    if (error.message === 'LIMIT_FILE_SIZE') {
+      message = 'File size too large. Maximum size is 10MB';
+    } else if (error.message === 'LIMIT_FILE_COUNT') {
+      message = 'Too many files uploaded';
+    } else if (error.message === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'Unexpected file field';
+    }
+
+    res.status(statusCode).json({
+      success: false,
+      message
+    });
+    return;
+  }
+
   // Default error
   res.status(500).json({
     success: false,

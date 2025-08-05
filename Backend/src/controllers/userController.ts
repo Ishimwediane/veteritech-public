@@ -15,6 +15,7 @@ import { UserReport } from '../models/Report';
 import { isAdmin } from '../middleware/isAdmin';
 import Users from '../models/user';
 import { sendVerificationEmail, sendResetPasswordEmail, sendEmail, sendAccountEmail } from '../utils/mailer';
+import { uploadToCloudinary } from '../utils/uploadToCloudinary';
 
 const userService = new UserService();
 
@@ -234,6 +235,9 @@ export const reportUser = asyncHandler(async (
 ) => {
   const reporterId = req.user?.id;
   const { reportedUserId, reason, description } = req.body;
+  let photo = '';
+  let file = '';
+
   if (!reporterId) {
     return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
@@ -243,11 +247,36 @@ export const reportUser = asyncHandler(async (
   if (reporterId === reportedUserId) {
     return res.status(400).json({ success: false, message: 'You cannot report yourself.' });
   }
+
+  // Handle photo upload
+  if (req.files && (req.files as any).photo) {
+    try {
+      const photoResult: any = await uploadToCloudinary((req.files as any).photo[0].buffer, 'user-reports/photos');
+      photo = photoResult.secure_url;
+    } catch (error) {
+      console.error('Photo upload error:', error);
+      return res.status(500).json({ success: false, message: 'Failed to upload photo.' });
+    }
+  }
+
+  // Handle file upload
+  if (req.files && (req.files as any).file) {
+    try {
+      const fileResult: any = await uploadToCloudinary((req.files as any).file[0].buffer, 'user-reports/files');
+      file = fileResult.secure_url;
+    } catch (error) {
+      console.error('File upload error:', error);
+      return res.status(500).json({ success: false, message: 'Failed to upload file.' });
+    }
+  }
+
   const report = await UserReport.create({
     reporterId,
     reportedUserId,
     reason,
     description,
+    photo,
+    file,
     status: 'pending',
   });
   res.status(201).json({ success: true, message: 'Report submitted.', data: { report } });

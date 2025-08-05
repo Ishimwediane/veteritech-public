@@ -77,11 +77,13 @@ export interface UserReportAttributes {
   reportedUserId: number;
   reason: string;
   description?: string;
+  photo?: string;
+  file?: string;
   status?: 'pending' | 'reviewed' | 'resolved';
   createdAt?: Date;
 }
 
-export interface UserReportCreationAttributes extends O<UserReportAttributes, 'id' | 'description' | 'status' | 'createdAt'> {}
+export interface UserReportCreationAttributes extends O<UserReportAttributes, 'id' | 'description' | 'photo' | 'file' | 'status' | 'createdAt'> {}
 
 class UserReport extends M<UserReportAttributes, UserReportCreationAttributes> implements UserReportAttributes {
   public id!: number;
@@ -89,6 +91,8 @@ class UserReport extends M<UserReportAttributes, UserReportCreationAttributes> i
   public reportedUserId!: number;
   public reason!: string;
   public description?: string;
+  public photo?: string;
+  public file?: string;
   public status!: 'pending' | 'reviewed' | 'resolved';
   public readonly createdAt!: Date;
 }
@@ -108,6 +112,8 @@ UserReport.init(
     },
     reason: { type: DT.STRING, allowNull: false },
     description: { type: DT.TEXT, allowNull: true },
+    photo: { type: DT.STRING, allowNull: true },
+    file: { type: DT.STRING, allowNull: true },
     status: {
       type: DT.ENUM('pending', 'reviewed', 'resolved'),
       allowNull: false,

@@ -20,6 +20,7 @@ import jwt, { JwtPayload as DefaultJwtPayload } from 'jsonwebtoken';
 import ChatSession from './models/ChatSession';
 import ChatMessage from './models/ChatMessage';
 import Users from './models/user';
+import { handleSocketFileUpload, validateFileType } from './utils/socketFileUpload';
 import chatRoute from './routes/chatRoute';
 import reportRoute from './routes/reportRoute';
 import testimonyRoute from './routes/testimonyRoute';
@@ -27,6 +28,7 @@ import teamRoute from './routes/teamRoute';
 import faqRoute from './routes/faqRoute';
 import livestockRoute from './routes/livestockRoute';
 import vetRatingRoute from './routes/vetRatingRoute';
+import portfolioRoute from './routes/portfolioRoute';
 
 interface JwtPayload extends DefaultJwtPayload {
   id: number;
@@ -110,12 +112,16 @@ app.use('/team', teamRoute);
 app.use('/faqs', faqRoute);
 app.use('/livestock', livestockRoute);
 app.use('/',vetRatingRoute);
+app.use('/', portfolioRoute);
 
 // ✅ ERROR HANDLER
 app.use(errorHandler);
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const io = new Server(server, { 
+  cors: { origin: '*' },
+  maxHttpBufferSize: 10 * 1024 * 1024 // 10MB for file uploads
+});
 
 // Socket.IO authentication middleware
 io.use(async (socket: Socket, next: (err?: Error) => void) => {
@@ -157,7 +163,7 @@ io.on('connection', (socket: Socket) => {
     }
   });
 
-  // Handle sending messages
+  // Handle sending text messages
   socket.on('chatMessage', async ({ sessionId, content }: { sessionId: number; content: string }) => {
     const session = await ChatSession.findByPk(sessionId);
     if (!session) return;
@@ -165,20 +171,24 @@ io.on('connection', (socket: Socket) => {
     if (user.id === session.farmerId) receiverId = session.veterinarianId;
     else if (user.id === session.veterinarianId) receiverId = session.farmerId;
     else return;
+    
     // Save message
     const message = await ChatMessage.create({
       sessionId,
       senderId: user.id,
       receiverId,
       content,
+      messageType: 'text',
       read: false,
     });
+    
     // Update unread count
     if (user.id === session.farmerId) {
       await session.increment('veterinarianUnreadCount');
     } else {
       await session.increment('farmerUnreadCount');
     }
+    
     // Emit to room
     io.to(`chat-${sessionId}`).emit('chatMessage', {
       id: message.id,
@@ -186,8 +196,133 @@ io.on('connection', (socket: Socket) => {
       senderId: user.id,
       receiverId,
       content,
+      messageType: 'text',
       createdAt: message.createdAt,
     });
+  });
+
+  // Handle photo upload
+  socket.on('chatPhoto', async ({ sessionId, fileData, caption }: { 
+    sessionId: number; 
+    fileData: { buffer: Buffer; originalname: string; mimetype: string; size: number };
+    caption?: string;
+  }) => {
+    try {
+      const session = await ChatSession.findByPk(sessionId);
+      if (!session) return;
+      
+      let receiverId: number;
+      if (user.id === session.farmerId) receiverId = session.veterinarianId;
+      else if (user.id === session.veterinarianId) receiverId = session.farmerId;
+      else return;
+
+      // Validate file type
+      if (!validateFileType(fileData.mimetype, 'photo')) {
+        socket.emit('uploadError', { message: 'Photo must be an image file' });
+        return;
+      }
+
+      // Upload photo
+      const uploadResult = await handleSocketFileUpload(fileData, 'chat/photos');
+      
+      // Save message
+      const message = await ChatMessage.create({
+        sessionId,
+        senderId: user.id,
+        receiverId,
+        content: caption || 'Photo',
+        messageType: 'photo',
+        photo: uploadResult.url,
+        read: false,
+      });
+
+      // Update unread count
+      if (user.id === session.farmerId) {
+        await session.increment('veterinarianUnreadCount');
+      } else {
+        await session.increment('farmerUnreadCount');
+      }
+
+      // Emit to room
+      io.to(`chat-${sessionId}`).emit('chatMessage', {
+        id: message.id,
+        sessionId,
+        senderId: user.id,
+        receiverId,
+        content: caption || 'Photo',
+        messageType: 'photo',
+        photo: uploadResult.url,
+        createdAt: message.createdAt,
+      });
+    } catch (error) {
+      socket.emit('uploadError', { 
+        message: error instanceof Error ? error.message : 'Upload failed' 
+      });
+    }
+  });
+
+  // Handle file upload
+  socket.on('chatFile', async ({ sessionId, fileData, caption }: { 
+    sessionId: number; 
+    fileData: { buffer: Buffer; originalname: string; mimetype: string; size: number };
+    caption?: string;
+  }) => {
+    try {
+      const session = await ChatSession.findByPk(sessionId);
+      if (!session) return;
+      
+      let receiverId: number;
+      if (user.id === session.farmerId) receiverId = session.veterinarianId;
+      else if (user.id === session.veterinarianId) receiverId = session.farmerId;
+      else return;
+
+      // Validate file type
+      if (!validateFileType(fileData.mimetype, 'file')) {
+        socket.emit('uploadError', { message: 'File type not allowed' });
+        return;
+      }
+
+      // Upload file
+      const uploadResult = await handleSocketFileUpload(fileData, 'chat/files');
+      
+      // Save message
+      const message = await ChatMessage.create({
+        sessionId,
+        senderId: user.id,
+        receiverId,
+        content: caption || fileData.originalname,
+        messageType: 'file',
+        file: uploadResult.url,
+        fileName: uploadResult.fileName,
+        fileSize: uploadResult.fileSize,
+        read: false,
+      });
+
+      // Update unread count
+      if (user.id === session.farmerId) {
+        await session.increment('veterinarianUnreadCount');
+      } else {
+        await session.increment('farmerUnreadCount');
+      }
+
+      // Emit to room
+      io.to(`chat-${sessionId}`).emit('chatMessage', {
+        id: message.id,
+        sessionId,
+        senderId: user.id,
+        receiverId,
+        content: caption || fileData.originalname,
+        messageType: 'file',
+        file: uploadResult.url,
+        fileName: uploadResult.fileName,
+        fileSize: uploadResult.fileSize,
+        createdAt: message.createdAt,
+      });
+    } catch (error) {
+      socket.emit('uploadError', { 
+        message: error instanceof Error ? error.message : 'Upload failed' 
+      });
+    }
   });
 
   // Typing indicator
