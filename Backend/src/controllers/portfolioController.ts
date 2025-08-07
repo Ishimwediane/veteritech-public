@@ -73,41 +73,7 @@ export const uploadCV = asyncHandler(async (
     await VetSkills.destroy({ where: { portfolioId: portfolio.id } });
     await VetCertifications.destroy({ where: { portfolioId: portfolio.id } });
     await VetAchievements.destroy({ where: { portfolioId: portfolio.id } });
-
-    // 6. Insert new education
-    if (Array.isArray(structured.education)) {
-      for (const edu of structured.education) {
-        await VetEducation.create({ portfolioId: portfolio.id, description: edu });
-      }
-    }
-
-    // 7. Insert new experience
-    if (Array.isArray(structured.experience)) {
-      for (const exp of structured.experience) {
-        await VetExperience.create({ portfolioId: portfolio.id, description: exp });
-      }
-    }
-
-    // 8. Insert new skills
-    if (Array.isArray(structured.skills)) {
-      for (const skill of structured.skills) {
-        await VetSkills.create({ portfolioId: portfolio.id, name: skill });
-      }
-    }
-
-    // 9. Insert new certifications
-    if (Array.isArray(structured.certifications)) {
-      for (const cert of structured.certifications) {
-        await VetCertifications.create({ portfolioId: portfolio.id, title: cert });
-      }
-    }
-
-    // 10. Insert new achievements/awards
-    if (Array.isArray(structured.awards)) {
-      for (const award of structured.awards) {
-        await VetAchievements.create({ portfolioId: portfolio.id, title: award });
-      }
-    }
+    // Do NOT attempt to bulkCreate or insert into these tables until you have proper structured data
 
     // 11. Fetch full portfolio to return
     const updatedPortfolio = await VetPortfolio.findOne({
