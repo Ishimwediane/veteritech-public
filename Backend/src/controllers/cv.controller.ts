@@ -155,12 +155,87 @@ export const getCV = asyncHandler(async (
       data: cv.parsedData,
     });
   });
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Retrieves the authenticated user's own CV.
+ * Users can only access their own CV data.
+ */
+export const getMyCV = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>
+) => {
+  const userId = req.user?.id;
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const cv = await CV.findOne({ where: { userId } });
+  if (!cv) {
+    return res.status(404).json({ 
+      success: false, 
+      message: 'No CV found for this user. Please upload your CV first.' 
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: 'Your CV data retrieved successfully',
+    data: {
+      id: cv.id,
+      userId: cv.userId,
+      fileUrl: cv.fileUrl,
+      parsedData: cv.parsedData,
+      createdAt: cv.createdAt,
+      updatedAt: cv.updatedAt
+    },
+  });
+});
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Retrieves all CVs for a specific user (for admin purposes or public viewing).
+ * This endpoint can be used to get CVs for veterinarians or other users.
+ */
+export const getUserCV = asyncHandler(async (
+  req: Request,
+  res: Response<ApiResponse>
+) => {
+  const { userId } = req.params;
+
+  if (!userId) {
+    return res.status(400).json({ success: false, message: 'User ID is required' });
+  }
+
+  const cv = await CV.findOne({ where: { userId: parseInt(userId) } });
+  if (!cv) {
+    return res.status(404).json({ 
+      success: false, 
+      message: 'No CV found for this user' 
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: 'User CV data retrieved successfully',
+    data: {
+      id: cv.id,
+      userId: cv.userId,
+      fileUrl: cv.fileUrl,
+      parsedData: cv.parsedData,
+      createdAt: cv.createdAt,
+      updatedAt: cv.updatedAt
+    },
+  });
+});
   
   
   
   
   
   
-  
-  
+
   
