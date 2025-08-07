@@ -49,7 +49,7 @@ export const uploadCV = asyncHandler(async (
     if (portfolio) {
       await portfolio.update({
         summary: structured.summary,
-        bio: structured.bio,
+        bio: structured.summary,
         languages: structured.languages,
         specializations: structured.skills,
         yearsOfExperience: 0,
@@ -60,7 +60,7 @@ export const uploadCV = asyncHandler(async (
       portfolio = await VetPortfolio.create({
         userId,
         summary: structured.summary,
-        bio: structured.bio,
+        bio: structured.summary,
         languages: structured.languages,
         specializations: structured.skills,
         yearsOfExperience: 0,

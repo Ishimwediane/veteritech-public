@@ -100,77 +100,75 @@ export class CVTextExtractor {
   }
 
   /**
-   * Extract structured data from CV text
+   * Extract structured data from CV text using section-based parsing
    */
   static extractStructuredData(text: string): {
     summary: string;
-    bio: string;
     skills: string[];
-    languages: string[];
-    education: string[];
     experience: string[];
-    projects: string[];
-    certificates: string[];
+    education: string[];
+    languages: string[];
     awards: string[];
   } {
-    // Normalize text
-    const clean = text.replace(/\r/g, '').replace(/\n{2,}/g, '\n');
-    // Helper to extract section
-    function extractSection(section: string, text: string): string {
-      const regex = new RegExp(section + '[\s:·\-]*([\s\S]*?)(?=\n[A-Z][A-Z\s]+:|\n[A-Z][a-z]+:|\n[A-Z][a-z]+\n|$)', 'i');
-      const match = text.match(regex);
-      return match ? match[1].trim() : '';
+    function extractSection(text: string, sectionTitle: string): string {
+      const pattern = new RegExp(`${sectionTitle}\\s*[:\\-–]*\\s*`, 'i');
+      const lines = text.split('\n');
+      let startIndex = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (pattern.test(lines[i])) {
+          startIndex = i;
+          break;
+        }
+      }
+      if (startIndex === -1) return '';
+      let section = [];
+      for (let i = startIndex + 1; i < lines.length; i++) {
+        if (/^[A-Z][A-Z\s]*$/.test(lines[i])) break; // Stop if next ALL CAPS section
+        section.push(lines[i]);
+      }
+      return section.join(' ').trim();
     }
-    // Summary: first paragraph or up to first section
-    const summary = clean.split(/\n/)[0].trim();
-    // Bio: up to SKILLS or EXPERIENCE or EDUCATION
-    const bioMatch = clean.match(/([\s\S]*?)(?=SKILLS|EXPERIENCE|EDUCATION|PROJECTS|CERTIFICATES|AWARDS|LANGUAGES)/i);
-    const bio = bioMatch ? bioMatch[1].trim() : summary;
-    // Skills
-    const skillsSection = extractSection('SKILLS', clean) || extractSection('● Programming Languages', clean);
-    const skills = skillsSection
-      ? skillsSection.split(/[•●,\n]/).map(s => s.trim()).filter(Boolean)
-      : [];
-    // Languages
-    const langSection = extractSection('LANGUAGES', clean);
-    const languages = langSection
-      ? langSection.split(/[•●,\n]/).map(l => l.trim()).filter(Boolean)
-      : [];
-    // Education
-    const eduSection = extractSection('EDUCATION', clean);
-    const education = eduSection
-      ? eduSection.split(/\n|•|●/).map(e => e.trim()).filter(Boolean)
-      : [];
-    // Experience
-    const expSection = extractSection('EXPERIENCE', clean);
-    const experience = expSection
-      ? expSection.split(/\n|•|●/).map(e => e.trim()).filter(Boolean)
-      : [];
-    // Projects
-    const projSection = extractSection('PROJECTS', clean);
-    const projects = projSection
-      ? projSection.split(/\n|•|●/).map(p => p.trim()).filter(Boolean)
-      : [];
-    // Certificates
-    const certSection = extractSection('CERTIFICATES', clean) || extractSection('AWARDS', clean);
-    const certificates = certSection
-      ? certSection.split(/\n|•|●/).map(c => c.trim()).filter(Boolean)
-      : [];
-    // Awards
-    const awardsSection = extractSection('AWARDS', clean);
-    const awards = awardsSection
-      ? awardsSection.split(/\n|•|●/).map(a => a.trim()).filter(Boolean)
-      : [];
+    function extractSkills(text: string): string[] {
+      const match = text.match(/SKILLS\s*[:\-–]*\s*(.*?)EXPERIENCE/i);
+      if (!match) return [];
+      const skillsText = match[1].replace(/●/g, '\n');
+      return skillsText.split('\n').map(s => s.trim()).filter(Boolean);
+    }
+    function extractExperience(text: string): string[] {
+      const match = text.match(/EXPERIENCE\s*[:\-–]*\s*(.*?)EDUCATION/i);
+      if (!match) return [];
+      const lines = match[1].split('●').map(line => line.trim()).filter(Boolean);
+      return lines;
+    }
+    function extractEducation(text: string): string[] {
+      const match = text.match(/EDUCATION\s*[:\-–]*\s*(.*?)LANGUAGES/i);
+      if (!match) return [];
+      const lines = match[1].split('\n').map(line => line.trim()).filter(Boolean);
+      return lines;
+    }
+    function extractLanguages(text: string): string[] {
+      const match = text.match(/LANGUAGES\s*[:\-–]*\s*(.*?)AWARDS/i);
+      if (!match) return [];
+      return match[1]
+        .replace(/\(.*?\)/g, '')
+        .split(/[\n,]/)
+        .map(l => l.trim())
+        .filter(Boolean);
+    }
+    function extractAwards(text: string): string[] {
+      const match = text.match(/AWARDS\s*[:\-–]*\s*(.*?)References/i);
+      if (!match) return [];
+      const lines = match[1].split(/●|\n/).map(line => line.trim()).filter(Boolean);
+      return lines;
+    }
+    // Compose result
     return {
-      summary,
-      bio,
-      skills,
-      languages,
-      education,
-      experience,
-      projects,
-      certificates,
-      awards
+      summary: text.slice(0, 300),
+      skills: extractSkills(text),
+      experience: extractExperience(text),
+      education: extractEducation(text),
+      languages: extractLanguages(text),
+      awards: extractAwards(text),
     };
   }
 } 
