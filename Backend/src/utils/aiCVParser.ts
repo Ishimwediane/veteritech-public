@@ -2,8 +2,7 @@ import { genAI } from './geminiClient';
 
 export class AICVParser {
   static async extractStructuredData(text: string) {
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' }); // You can use gemini-pro or gemini-1.5-flash
-    
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const prompt = `
 You are an AI CV parser. Extract structured information from the following CV text and return JSON with:
 - bio
