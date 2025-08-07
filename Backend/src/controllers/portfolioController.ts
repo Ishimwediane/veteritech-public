@@ -3,7 +3,6 @@ import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 import { uploadToCloudinary } from '../utils/uploadToCloudinary';
 import { CVTextExtractor } from '../utils/cvTextExtractor';
-import geminiService, { ExtractedCVData } from '../services/geminiService';
 import VetPortfolio from '../models/VetPortfolio';
 import VetEducation from '../models/VetEducation';
 import VetExperience from '../models/VetExperience';
@@ -43,130 +42,50 @@ export const uploadCV = asyncHandler(async (
     // Clean the extracted text
     const cleanText = CVTextExtractor.cleanText(extractedText.text);
 
-    // Parse CV using Gemini AI
-    const parsedData: ExtractedCVData = await geminiService.parseCV(cleanText);
-
-    // Check if portfolio already exists
+    // Instead of Gemini parsing, just use the clean text for summary and bio
     let portfolio = await VetPortfolio.findOne({ where: { userId } });
-    
     if (portfolio) {
-      // Update existing portfolio
       await portfolio.update({
-        summary: parsedData.summary,
-        bio: parsedData.bio,
-        yearsOfExperience: parsedData.yearsOfExperience,
-        specializations: parsedData.specializations,
-        languages: parsedData.languages,
-        availability: parsedData.availability,
-        hourlyRate: parsedData.hourlyRate
+        summary: cleanText,
+        bio: cleanText,
+        yearsOfExperience: 0,
+        specializations: [],
+        languages: [],
+        availability: '',
+        hourlyRate: 0
       });
     } else {
-      // Create new portfolio
       portfolio = await VetPortfolio.create({
         userId,
-        summary: parsedData.summary,
-        bio: parsedData.bio,
-        yearsOfExperience: parsedData.yearsOfExperience,
-        specializations: parsedData.specializations,
-        languages: parsedData.languages,
-        availability: parsedData.availability,
-        hourlyRate: parsedData.hourlyRate
+        summary: cleanText,
+        bio: cleanText,
+        yearsOfExperience: 0,
+        specializations: [],
+        languages: [],
+        availability: '',
+        hourlyRate: 0
       });
     }
 
-    // Clear existing data and insert new data
+    // Remove all Gemini-dependent education/experience/skills/certifications/achievements logic
+    // Just clear existing data
     await VetEducation.destroy({ where: { portfolioId: portfolio.id } });
     await VetExperience.destroy({ where: { portfolioId: portfolio.id } });
     await VetSkills.destroy({ where: { portfolioId: portfolio.id } });
     await VetCertifications.destroy({ where: { portfolioId: portfolio.id } });
     await VetAchievements.destroy({ where: { portfolioId: portfolio.id } });
 
-    // Insert education data
-    if (parsedData.education.length > 0) {
-      await VetEducation.bulkCreate(
-        parsedData.education.map(edu => ({
-          portfolioId: portfolio.id,
-          degree: edu.degree,
-          institution: edu.institution,
-          graduationYear: edu.graduationYear,
-          gpa: edu.gpa,
-          description: edu.description
-        }))
-      );
-    }
-
-    // Insert experience data
-    if (parsedData.experience.length > 0) {
-      await VetExperience.bulkCreate(
-        parsedData.experience.map(exp => ({
-          portfolioId: portfolio.id,
-          title: exp.title,
-          company: exp.company,
-          startDate: exp.startDate ? new Date(exp.startDate) : undefined,
-          endDate: exp.endDate ? new Date(exp.endDate) : undefined,
-          current: exp.current || false,
-          description: exp.description,
-          achievements: exp.achievements
-        }))
-      );
-    }
-
-    // Insert skills data
-    if (parsedData.skills.length > 0) {
-      await VetSkills.bulkCreate(
-        parsedData.skills.map(skill => ({
-          portfolioId: portfolio.id,
-          skillName: skill.skillName,
-          category: skill.category,
-          proficiencyLevel: skill.proficiencyLevel
-        }))
-      );
-    }
-
-    // Insert certifications data
-    if (parsedData.certifications.length > 0) {
-      await VetCertifications.bulkCreate(
-        parsedData.certifications.map(cert => ({
-          portfolioId: portfolio.id,
-          name: cert.name,
-          issuingOrganization: cert.issuingOrganization,
-          issueDate: cert.issueDate ? new Date(cert.issueDate) : undefined,
-          expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : undefined,
-          credentialId: cert.credentialId
-        }))
-      );
-    }
-
-    // Insert achievements data
-    if (parsedData.achievements.length > 0) {
-      await VetAchievements.bulkCreate(
-        parsedData.achievements.map(achievement => ({
-          portfolioId: portfolio.id,
-          title: achievement.title,
-          description: achievement.description,
-          year: achievement.year,
-          category: achievement.category
-        }))
-      );
-    }
-
-    res.status(201).json({
+    return res.status(200).json({
       success: true,
-      message: 'CV uploaded and parsed successfully',
+      message: 'CV uploaded and text extracted successfully',
       data: {
-        portfolioId: portfolio.id,
+        portfolio,
         cvUrl,
-        parsedData
+        extractedText: cleanText
       }
     });
-
   } catch (error) {
-    console.error('CV upload error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to process CV',
-      errors: { general: [error instanceof Error ? error.message : 'Unknown error'] }
-    });
+    return res.status(500).json({ success: false, message: 'Server error', errors: [(error as Error).message] });
   }
 });
 
