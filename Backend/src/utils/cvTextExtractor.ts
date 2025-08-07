@@ -100,17 +100,18 @@ export class CVTextExtractor {
   }
 
   /**
-   * Extract structured data from CV text using section-based parsing
+   * Extract structured data from CV text for JSON response
    */
   static extractStructuredData(text: string): {
     summary: string;
+    bio: string;
+    experience: Array<{ title: string; company: string; startDate?: string; endDate?: string; description?: string }>;
     skills: string[];
-    experience: string[];
-    education: string[];
-    languages: string[];
-    awards: string[];
+    education: Array<{ degree: string; institution: string; year?: string }>;
+    projects: Array<{ name: string; description?: string; technologies?: string[] }>;
   } {
-    function extractSection(text: string, sectionTitle: string): string {
+    // Helper to extract a section by header
+    function extractSection(text: string, sectionTitle: string, nextSectionTitles: string[]): string {
       const pattern = new RegExp(`${sectionTitle}\\s*[:\\-–]*\\s*`, 'i');
       const lines = text.split('\n');
       let startIndex = -1;
@@ -123,52 +124,63 @@ export class CVTextExtractor {
       if (startIndex === -1) return '';
       let section = [];
       for (let i = startIndex + 1; i < lines.length; i++) {
-        if (/^[A-Z][A-Z\s]*$/.test(lines[i])) break; // Stop if next ALL CAPS section
+        if (nextSectionTitles.some(title => new RegExp(`^${title}\\b`, 'i').test(lines[i]))) break;
         section.push(lines[i]);
       }
-      return section.join(' ').trim();
+      return section.join('\n').trim();
     }
-    function extractSkills(text: string): string[] {
-      const match = text.match(/SKILLS\s*[:\-–]*\s*(.*?)EXPERIENCE/i);
-      if (!match) return [];
-      const skillsText = match[1].replace(/●/g, '\n');
-      return skillsText.split('\n').map(s => s.trim()).filter(Boolean);
-    }
-    function extractExperience(text: string): string[] {
-      const match = text.match(/EXPERIENCE\s*[:\-–]*\s*(.*?)EDUCATION/i);
-      if (!match) return [];
-      const lines = match[1].split('●').map(line => line.trim()).filter(Boolean);
-      return lines;
-    }
-    function extractEducation(text: string): string[] {
-      const match = text.match(/EDUCATION\s*[:\-–]*\s*(.*?)LANGUAGES/i);
-      if (!match) return [];
-      const lines = match[1].split('\n').map(line => line.trim()).filter(Boolean);
-      return lines;
-    }
-    function extractLanguages(text: string): string[] {
-      const match = text.match(/LANGUAGES\s*[:\-–]*\s*(.*?)AWARDS/i);
-      if (!match) return [];
-      return match[1]
-        .replace(/\(.*?\)/g, '')
-        .split(/[\n,]/)
-        .map(l => l.trim())
-        .filter(Boolean);
-    }
-    function extractAwards(text: string): string[] {
-      const match = text.match(/AWARDS\s*[:\-–]*\s*(.*?)References/i);
-      if (!match) return [];
-      const lines = match[1].split(/●|\n/).map(line => line.trim()).filter(Boolean);
-      return lines;
-    }
-    // Compose result
+    // Summary: first 2-3 lines or up to first section
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const summary = lines.slice(0, 3).join(' ');
+    // Bio: up to SKILLS or EXPERIENCE or EDUCATION
+    const bioMatch = text.match(/([\s\S]*?)(?=SKILLS|EXPERIENCE|EDUCATION|PROJECTS|PORTFOLIO)/i);
+    const bio = bioMatch ? bioMatch[1].trim() : summary;
+    // Skills
+    const skillsSection = extractSection(text, 'SKILLS', ['EXPERIENCE', 'EDUCATION', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
+    const skills = skillsSection
+      ? skillsSection.replace(/●/g, '\n').split(/\n|,|•/).map(s => s.trim()).filter(s => s && s.length < 50)
+      : [];
+    // Experience
+    const expSection = extractSection(text, 'EXPERIENCE', ['EDUCATION', 'SKILLS', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
+    const experience = expSection
+      ? expSection.split(/\n{2,}|\n-+\n/).map(block => {
+          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+          const [title = '', company = '', ...rest] = lines;
+          const desc = rest.join(' ');
+          return title || company || desc ? { title, company, description: desc } : null;
+        }).filter(Boolean)
+      : [];
+    // Education
+    const eduSection = extractSection(text, 'EDUCATION', ['EXPERIENCE', 'SKILLS', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
+    const education = eduSection
+      ? eduSection.split(/\n{2,}|\n-+\n/).map(block => {
+          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+          const [degree = '', institution = '', ...rest] = lines;
+          const yearMatch = block.match(/\b(19|20)\d{2}\b/);
+          return degree || institution ? { degree, institution, year: yearMatch ? yearMatch[0] : undefined } : null;
+        }).filter(Boolean)
+      : [];
+    // Projects/Portfolio
+    const projSection = extractSection(text, 'PROJECTS', ['EXPERIENCE', 'EDUCATION', 'SKILLS', 'PORTFOLIO', 'LANGUAGES']) ||
+                       extractSection(text, 'PORTFOLIO', ['EXPERIENCE', 'EDUCATION', 'SKILLS', 'PROJECTS', 'LANGUAGES']);
+    const projects = projSection
+      ? projSection.split(/\n{2,}|\n-+\n/).map(block => {
+          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+          const [name = '', ...rest] = lines;
+          const desc = rest.join(' ');
+          // Try to extract technologies from the description
+          const techMatch = desc.match(/Technologies?:?\s*([\w\s,]+)/i);
+          const technologies = techMatch ? techMatch[1].split(',').map(t => t.trim()).filter(Boolean) : undefined;
+          return name || desc ? { name, description: desc, technologies } : null;
+        }).filter(Boolean)
+      : [];
     return {
-      summary: text.slice(0, 300),
-      skills: extractSkills(text),
-      experience: extractExperience(text),
-      education: extractEducation(text),
-      languages: extractLanguages(text),
-      awards: extractAwards(text),
+      summary,
+      bio,
+      experience,
+      skills,
+      education,
+      projects
     };
   }
 } 

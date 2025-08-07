@@ -9,6 +9,7 @@ import VetExperience from '../models/VetExperience';
 import VetSkills from '../models/VetSkills';
 import VetCertifications from '../models/VetCertifications';
 import VetAchievements from '../models/VetAchievements';
+import CV from '../models/CV';
 
 export const uploadCV = asyncHandler(async (
   req: AuthenticatedRequest,
@@ -18,90 +19,43 @@ export const uploadCV = asyncHandler(async (
   if (!userId) {
     return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
-
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'CV file is required' });
   }
-
   try {
-    // 1. Upload to Cloudinary
-    const uploadResult: any = await uploadToCloudinary(req.file.buffer, 'vet-cvs');
-    const cvUrl = uploadResult.secure_url;
-
-    // 2. Extract raw text
+    // Upload file to Cloudinary
+    let fileUrl: string | undefined = undefined;
+    try {
+      const uploadResult: any = await uploadToCloudinary(req.file.buffer, 'vet-cvs');
+      fileUrl = uploadResult.secure_url;
+    } catch (cloudErr) {
+      return res.status(500).json({ success: false, message: 'File upload to Cloudinary failed', errors: [(cloudErr as Error).message] });
+    }
+    // Extract text from CV
     const extractedText = await CVTextExtractor.extractText(req.file.buffer, req.file.mimetype);
     if (!extractedText.success) {
-      return res.status(400).json({
-        success: false,
-        message: extractedText.error || 'Failed to extract text from CV'
+      return res.status(400).json({ 
+        success: false, 
+        message: extractedText.error || 'Failed to extract text from CV' 
       });
     }
-
-    // 3. Clean + structure the text
+    // Clean the extracted text
     const cleanText = CVTextExtractor.cleanText(extractedText.text);
+    // Extract structured data
     const structured = CVTextExtractor.extractStructuredData(cleanText);
-
-    // 4. Create or update portfolio
-    let portfolio = await VetPortfolio.findOne({ where: { userId } });
-
-    if (portfolio) {
-      await portfolio.update({
-        summary: structured.summary || '',
-        bio: structured.summary || '',
-        languages: structured.languages || [],
-        specializations: structured.skills || [],
-        yearsOfExperience: 0,
-        availability: '',
-        hourlyRate: 0
-      });
-    } else {
-      portfolio = await VetPortfolio.create({
-        userId,
-        summary: structured.summary || '',
-        bio: structured.summary || '',
-        languages: structured.languages || [],
-        specializations: structured.skills || [],
-        yearsOfExperience: 0,
-        availability: '',
-        hourlyRate: 0
-      });
-    }
-
-    // 5. Clear previous sub-records
-    await VetEducation.destroy({ where: { portfolioId: portfolio.id } });
-    await VetExperience.destroy({ where: { portfolioId: portfolio.id } });
-    await VetSkills.destroy({ where: { portfolioId: portfolio.id } });
-    await VetCertifications.destroy({ where: { portfolioId: portfolio.id } });
-    await VetAchievements.destroy({ where: { portfolioId: portfolio.id } });
-    // Do NOT attempt to bulkCreate or insert into these tables until you have proper structured data
-
-    // 11. Fetch full portfolio to return
-    const updatedPortfolio = await VetPortfolio.findOne({
-      where: { userId },
-      include: [
-        { model: VetEducation, as: 'education' },
-        { model: VetExperience, as: 'experience' },
-        { model: VetSkills, as: 'skills' },
-        { model: VetCertifications, as: 'certifications' },
-        { model: VetAchievements, as: 'achievements' }
-      ]
+    // Save to CV model
+    const cv = await CV.create({
+      userId,
+      fileUrl,
+      parsedData: structured
     });
-
     return res.status(200).json({
       success: true,
-      message: 'CV uploaded, text extracted, and portfolio updated successfully',
-      data: {
-        portfolio: updatedPortfolio,
-        cvUrl
-      }
+      message: 'CV uploaded, parsed, and saved successfully',
+      data: cv
     });
-
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error',
-      errors: [(error as Error).message]
-    });
+    return res.status(500).json({ success: false, message: 'Server error', errors: [(error as Error).message] });
   }
 });
 
