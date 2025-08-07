@@ -60,6 +60,5 @@ VetPortfolio.init(
 );
 
 VetPortfolio.belongsTo(Users, { foreignKey: 'userId', as: 'user' });
-VetPortfolio.hasMany(VetEducation, { foreignKey: 'portfolioId', as: 'education' });
 
 export default VetPortfolio; 

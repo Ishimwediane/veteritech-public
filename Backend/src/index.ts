@@ -29,6 +29,7 @@ import faqRoute from './routes/faqRoute';
 import livestockRoute from './routes/livestockRoute';
 import vetRatingRoute from './routes/vetRatingRoute';
 import portfolioRoute from './routes/portfolioRoute';
+import './models/associations';
 
 interface JwtPayload extends DefaultJwtPayload {
   id: number;

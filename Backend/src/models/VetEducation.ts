@@ -51,6 +51,4 @@ VetEducation.init(
   }
 );
 
-VetEducation.belongsTo(VetPortfolio, { foreignKey: 'portfolioId', as: 'portfolio' });
-
 export default VetEducation; 

@@ -104,3 +104,34 @@ export const uploadCV = asyncHandler(async (
     });
   }
 });
+
+export const getPortfolioWithDetails = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>
+) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const portfolio = await VetPortfolio.findOne({
+    where: { userId },
+    include: [
+      { model: VetEducation, as: 'education' },
+      { model: VetExperience, as: 'experience' },
+      { model: VetSkills, as: 'skills' },
+      { model: VetCertifications, as: 'certifications' },
+      { model: VetAchievements, as: 'achievements' }
+    ]
+  });
+
+  if (!portfolio) {
+    return res.status(404).json({ success: false, message: 'Portfolio not found' });
+  }
+
+  res.json({
+    success: true,
+    message: 'Portfolio retrieved successfully',
+    data: { portfolio }
+  });
+});
