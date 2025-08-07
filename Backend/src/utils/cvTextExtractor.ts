@@ -94,11 +94,12 @@ export class CVTextExtractor {
    */
   static cleanText(text: string): string {
     return text
-      .replace(/\s+/g, ' ') // Replace multiple spaces with single space
-      .replace(/\n+/g, '\n') // Replace multiple newlines with single newline
-      .trim(); // Remove leading/trailing whitespace
+      .replace(/[ \t]+/g, ' ')        // Replace tabs and multiple spaces with single space
+      .replace(/\n{2,}/g, '\n\n')     // Preserve paragraph breaks
+      .replace(/[ ]*\n[ ]*/g, '\n')   // Clean spaces around line breaks
+      .trim();
   }
-
+  
   /**
    * Extract structured data from CV text for JSON response
    */
