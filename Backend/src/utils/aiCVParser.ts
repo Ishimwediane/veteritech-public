@@ -1,8 +1,10 @@
+// utils/aiCVParser.ts
 import { genAI } from './geminiClient';
 
 export class AICVParser {
   static async extractStructuredData(text: string) {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' }); // Use your chosen Gemini model
+    
     const prompt = `
 You are an AI CV parser. Extract structured information from the following CV text and return JSON with:
 - bio
@@ -11,6 +13,7 @@ You are an AI CV parser. Extract structured information from the following CV te
 - experience (array of { title, company, startDate?, endDate?, description? })
 - education (array of { degree, institution, year? })
 - projects (array of { name, description?, technologies? })
+- certificates (array of { name, issuer, year? }) // Add the new field here
 
 Return only valid JSON. CV Text:
 
@@ -23,7 +26,6 @@ ${text}
       const response = result.response;
       const resultText = response.text();
 
-      // Gemini sometimes returns markdown code blocks, so we need to clean the response.
       const jsonText = resultText.replace(/```json|```/g, '').trim();
 
       return JSON.parse(jsonText);

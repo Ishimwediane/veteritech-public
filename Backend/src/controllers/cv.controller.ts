@@ -1,4 +1,5 @@
 // controllers/cv.controller.ts
+
 import { Request, Response } from 'express';
 import { asyncHandler } from '../middleware/errorHandler';
 import { uploadToCloudinary } from '../utils/uploadToCloudinary';
@@ -7,6 +8,9 @@ import { AICVParser } from '../utils/aiCVParser';
 import CV from '../models/CV';
 import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 
+/**
+ * Uploads and parses a CV file using AI, then saves the result to the database.
+ */
 export const uploadCVWithAI = asyncHandler(async (
   req: AuthenticatedRequest,
   res: Response<ApiResponse>
@@ -20,8 +24,8 @@ export const uploadCVWithAI = asyncHandler(async (
     return res.status(400).json({ success: false, message: 'CV file is required' });
   }
 
-  let fileUrl = ''; // Initialize fileUrl to prevent the TypeScript error
-  let structured: any; // Use `any` for a flexible object type
+  let fileUrl = '';
+  let structured: any;
 
   try {
     // 1. Upload to Cloudinary
@@ -59,8 +63,6 @@ export const uploadCVWithAI = asyncHandler(async (
     });
   } catch (error) {
     console.error('Error in uploadCVWithAI:', error);
-
-    // This single catch block handles errors from Cloudinary, text extraction, and AI parsing
     return res.status(500).json({
       success: false,
       message: 'An error occurred during CV processing.',
@@ -68,3 +70,97 @@ export const uploadCVWithAI = asyncHandler(async (
     });
   }
 });
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Updates an existing CV's parsed data. Only the CV owner can perform this action.
+ */
+export const updateCV = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>
+) => {
+  const userId = req.user?.id;
+  const { id } = req.params;
+  const updatedData = req.body;
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const cv = await CV.findOne({ where: { id, userId } });
+  if (!cv) {
+    return res.status(404).json({ success: false, message: 'CV not found or you do not have permission to edit it' });
+  }
+
+  cv.parsedData = updatedData;
+  await cv.save();
+
+  return res.status(200).json({
+    success: true,
+    message: 'CV updated successfully',
+    data: cv,
+  });
+});
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Deletes a CV. Only the CV owner can perform this action.
+ */
+export const deleteCV = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>
+) => {
+  const userId = req.user?.id;
+  const { id } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const cv = await CV.findOne({ where: { id, userId } });
+  if (!cv) {
+    return res.status(404).json({ success: false, message: 'CV not found or you do not have permission to delete it' });
+  }
+
+  await cv.destroy();
+
+  return res.status(200).json({
+    success: true,
+    message: 'CV deleted successfully',
+  });
+});
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Retrieves a CV's parsed data for public viewing.
+ */
+export const getCV = asyncHandler(async (
+    req: Request,
+    res: Response<ApiResponse>
+  ) => {
+    const { id } = req.params;
+  
+    const cv = await CV.findByPk(id);
+    if (!cv) {
+      return res.status(404).json({ success: false, message: 'CV not found' });
+    }
+  
+    // Correction: Add the 'message' property to the response object.
+    return res.status(200).json({
+      success: true,
+      message: 'CV data retrieved successfully', // <-- Added this line
+      data: cv.parsedData,
+    });
+  });
+  
+  
+  
+  
+  
+  
+  
+  
+  
