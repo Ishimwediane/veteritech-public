@@ -1,8 +1,9 @@
-// utils/aiCVParser.ts
-import { openai } from './openaiClient';
+import { genAI } from './geminiClient';
 
 export class AICVParser {
   static async extractStructuredData(text: string) {
+    const model = genAI.getGenerativeModel({ model: 'gemini-pro' }); // You can use gemini-pro or gemini-1.5-flash
+    
     const prompt = `
 You are an AI CV parser. Extract structured information from the following CV text and return JSON with:
 - bio
@@ -18,18 +19,18 @@ Return only valid JSON. CV Text:
 ${text}
 """`;
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o',
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.2,
-    });
-
-    const resultText = response.choices[0].message.content;
-
     try {
-      return JSON.parse(resultText || '');
+      const result = await model.generateContent(prompt);
+      const response = result.response;
+      const resultText = response.text();
+
+      // Gemini sometimes returns markdown code blocks, so we need to clean the response.
+      const jsonText = resultText.replace(/```json|```/g, '').trim();
+
+      return JSON.parse(jsonText);
     } catch (error) {
-      return { error: 'Invalid JSON returned by AI', raw: resultText };
+      console.error('Error parsing with Gemini AI:', error);
+      return { error: 'Invalid response from AI', raw: (error as Error).message };
     }
   }
 }
