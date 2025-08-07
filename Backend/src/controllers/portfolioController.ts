@@ -42,33 +42,34 @@ export const uploadCV = asyncHandler(async (
     // Clean the extracted text
     const cleanText = CVTextExtractor.cleanText(extractedText.text);
 
-    // Instead of Gemini parsing, just use the clean text for summary and bio
+    // Extract structured data
+    const structured = CVTextExtractor.extractStructuredData(cleanText);
+
     let portfolio = await VetPortfolio.findOne({ where: { userId } });
     if (portfolio) {
       await portfolio.update({
-        summary: cleanText,
-        bio: cleanText,
+        summary: structured.summary,
+        bio: structured.bio,
+        languages: structured.languages,
+        specializations: structured.skills,
         yearsOfExperience: 0,
-        specializations: [],
-        languages: [],
         availability: '',
         hourlyRate: 0
       });
     } else {
       portfolio = await VetPortfolio.create({
         userId,
-        summary: cleanText,
-        bio: cleanText,
+        summary: structured.summary,
+        bio: structured.bio,
+        languages: structured.languages,
+        specializations: structured.skills,
         yearsOfExperience: 0,
-        specializations: [],
-        languages: [],
         availability: '',
         hourlyRate: 0
       });
     }
 
-    // Remove all Gemini-dependent education/experience/skills/certifications/achievements logic
-    // Just clear existing data
+    // Just clear existing data for now
     await VetEducation.destroy({ where: { portfolioId: portfolio.id } });
     await VetExperience.destroy({ where: { portfolioId: portfolio.id } });
     await VetSkills.destroy({ where: { portfolioId: portfolio.id } });
@@ -81,7 +82,7 @@ export const uploadCV = asyncHandler(async (
       data: {
         portfolio,
         cvUrl,
-        extractedText: cleanText
+        extracted: structured
       }
     });
   } catch (error) {

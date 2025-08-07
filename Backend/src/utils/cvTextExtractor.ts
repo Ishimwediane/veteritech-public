@@ -98,4 +98,79 @@ export class CVTextExtractor {
       .replace(/\n+/g, '\n') // Replace multiple newlines with single newline
       .trim(); // Remove leading/trailing whitespace
   }
+
+  /**
+   * Extract structured data from CV text
+   */
+  static extractStructuredData(text: string): {
+    summary: string;
+    bio: string;
+    skills: string[];
+    languages: string[];
+    education: string[];
+    experience: string[];
+    projects: string[];
+    certificates: string[];
+    awards: string[];
+  } {
+    // Normalize text
+    const clean = text.replace(/\r/g, '').replace(/\n{2,}/g, '\n');
+    // Helper to extract section
+    function extractSection(section: string, text: string): string {
+      const regex = new RegExp(section + '[\s:·\-]*([\s\S]*?)(?=\n[A-Z][A-Z\s]+:|\n[A-Z][a-z]+:|\n[A-Z][a-z]+\n|$)', 'i');
+      const match = text.match(regex);
+      return match ? match[1].trim() : '';
+    }
+    // Summary: first paragraph or up to first section
+    const summary = clean.split(/\n/)[0].trim();
+    // Bio: up to SKILLS or EXPERIENCE or EDUCATION
+    const bioMatch = clean.match(/([\s\S]*?)(?=SKILLS|EXPERIENCE|EDUCATION|PROJECTS|CERTIFICATES|AWARDS|LANGUAGES)/i);
+    const bio = bioMatch ? bioMatch[1].trim() : summary;
+    // Skills
+    const skillsSection = extractSection('SKILLS', clean) || extractSection('● Programming Languages', clean);
+    const skills = skillsSection
+      ? skillsSection.split(/[•●,\n]/).map(s => s.trim()).filter(Boolean)
+      : [];
+    // Languages
+    const langSection = extractSection('LANGUAGES', clean);
+    const languages = langSection
+      ? langSection.split(/[•●,\n]/).map(l => l.trim()).filter(Boolean)
+      : [];
+    // Education
+    const eduSection = extractSection('EDUCATION', clean);
+    const education = eduSection
+      ? eduSection.split(/\n|•|●/).map(e => e.trim()).filter(Boolean)
+      : [];
+    // Experience
+    const expSection = extractSection('EXPERIENCE', clean);
+    const experience = expSection
+      ? expSection.split(/\n|•|●/).map(e => e.trim()).filter(Boolean)
+      : [];
+    // Projects
+    const projSection = extractSection('PROJECTS', clean);
+    const projects = projSection
+      ? projSection.split(/\n|•|●/).map(p => p.trim()).filter(Boolean)
+      : [];
+    // Certificates
+    const certSection = extractSection('CERTIFICATES', clean) || extractSection('AWARDS', clean);
+    const certificates = certSection
+      ? certSection.split(/\n|•|●/).map(c => c.trim()).filter(Boolean)
+      : [];
+    // Awards
+    const awardsSection = extractSection('AWARDS', clean);
+    const awards = awardsSection
+      ? awardsSection.split(/\n|•|●/).map(a => a.trim()).filter(Boolean)
+      : [];
+    return {
+      summary,
+      bio,
+      skills,
+      languages,
+      education,
+      experience,
+      projects,
+      certificates,
+      awards
+    };
+  }
 } 
