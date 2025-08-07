@@ -28,6 +28,7 @@ import teamRoute from './routes/teamRoute';
 import faqRoute from './routes/faqRoute';
 import livestockRoute from './routes/livestockRoute';
 import vetRatingRoute from './routes/vetRatingRoute';
+import cvRoute from './routes/cv.routes';
 import portfolioRoute from './routes/portfolioRoute';
 import './models/associations';
 
@@ -113,7 +114,7 @@ app.use('/team', teamRoute);
 app.use('/faqs', faqRoute);
 app.use('/livestock', livestockRoute);
 app.use('/',vetRatingRoute);
-app.use('/', portfolioRoute);
+app.use('/', cvRoute);
 
 // ✅ ERROR HANDLER
 app.use(errorHandler);
