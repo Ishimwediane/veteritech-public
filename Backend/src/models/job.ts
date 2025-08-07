@@ -10,12 +10,14 @@ export interface JobAttributes {
   contact: string;
   animal: string;
   postedBy: number;
-  status?: 'pending' | 'completed';
+  status?: 'pending' | 'assigned' | 'completed' | 'private';
   savedBy?: number[];
+  assignedTo?: number;
+  isPrivate?: boolean;
   createdAt?: Date;
 }
 
-export interface JobCreationAttributes extends Optional<JobAttributes, 'id' | 'createdAt' | 'status' | 'savedBy'> {}
+export interface JobCreationAttributes extends Optional<JobAttributes, 'id' | 'createdAt' | 'status' | 'savedBy' | 'assignedTo' | 'isPrivate'> {}
 
 class Job extends Model<JobAttributes, JobCreationAttributes> implements JobAttributes {
   public id!: number;
@@ -25,8 +27,10 @@ class Job extends Model<JobAttributes, JobCreationAttributes> implements JobAttr
   public contact!: string;
   public animal!: string;
   public postedBy!: number;
-  public status!: 'pending' | 'completed';
+  public status!: 'pending' | 'assigned' | 'completed' | 'private';
   public savedBy!: number[];
+  public assignedTo?: number;
+  public isPrivate!: boolean;
   public readonly createdAt!: Date;
 }
 
@@ -44,7 +48,7 @@ Job.init(
       references: { model: 'Users', key: 'id' },
     },
     status: {
-      type: DataTypes.ENUM('pending', 'completed'),
+      type: DataTypes.ENUM('pending', 'assigned', 'completed', 'private'),
       allowNull: false,
       defaultValue: 'pending',
     },
@@ -52,6 +56,16 @@ Job.init(
       type: DataTypes.ARRAY(DataTypes.INTEGER),
       allowNull: false,
       defaultValue: [],
+    },
+    assignedTo: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: { model: 'Users', key: 'id' },
+    },
+    isPrivate: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
     createdAt: {
       type: DataTypes.DATE,
@@ -67,5 +81,6 @@ Job.init(
 );
 
 Job.belongsTo(User, { foreignKey: 'postedBy', as: 'user' });
+Job.belongsTo(User, { foreignKey: 'assignedTo', as: 'assignedVet' });
 
 export default Job; 

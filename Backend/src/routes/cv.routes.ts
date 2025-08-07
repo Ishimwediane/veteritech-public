@@ -15,12 +15,12 @@ const router = express.Router();
 router.post('/upload-ai', authenticated, uploadCVMiddleware.single('cv'), uploadCVWithAI);
 
 // Route for getting a specific CV by ID (public)
-router.get('/:id', getCV);
+router.get('cv/:id', getCV);
 
 // Route for the owner to edit their CV by ID
-router.put('/:id', authenticated, updateCV);
+router.put('cv/:id', authenticated, updateCV);
 
 // Route for the owner to delete their CV by ID
-router.delete('/:id', authenticated, deleteCV);
+router.delete('cv/:id', authenticated, deleteCV);
 
 export default router;
