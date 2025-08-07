@@ -129,19 +129,49 @@ export class CVTextExtractor {
       }
       return section.join('\n').trim();
     }
-    // Summary: first 2-3 lines or up to first section
+    
+    // Split text into sections first
+    const sections: { [key: string]: string } = {};
+    const sectionHeaders = ['BACKGROUND', 'BIO', 'SUMMARY', 'SKILLS', 'EXPERIENCE', 'EDUCATION', 'PROJECTS', 'PORTFOLIO', 'CERTIFICATES', 'AWARDS', 'LANGUAGES'];
+    
+    // Find all sections
+    for (let i = 0; i < sectionHeaders.length; i++) {
+      const header = sectionHeaders[i];
+      const nextHeaders = sectionHeaders.slice(i + 1);
+      const section = extractSection(text, header, nextHeaders);
+      if (section) {
+        sections[header.toLowerCase()] = section;
+      }
+    }
+    
+    // Summary: first 2-3 lines or from SUMMARY/BACKGROUND section
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-    const summary = lines.slice(0, 3).join(' ');
-    // Bio: up to SKILLS or EXPERIENCE or EDUCATION
-    const bioMatch = text.match(/([\s\S]*?)(?=SKILLS|EXPERIENCE|EDUCATION|PROJECTS|PORTFOLIO)/i);
-    const bio = bioMatch ? bioMatch[1].trim() : summary;
-    // Skills
-    const skillsSection = extractSection(text, 'SKILLS', ['EXPERIENCE', 'EDUCATION', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
+    let summary = lines.slice(0, 3).join(' ');
+    if (sections['summary']) {
+      summary = sections['summary'];
+    } else if (sections['background']) {
+      summary = sections['background'];
+    }
+    
+    // Bio: from BIO section or first part before SKILLS/EXPERIENCE
+    let bio = summary;
+    if (sections['bio']) {
+      bio = sections['bio'];
+    } else {
+      const bioMatch = text.match(/([\s\S]*?)(?=SKILLS|EXPERIENCE|EDUCATION|PROJECTS|PORTFOLIO|CERTIFICATES|AWARDS)/i);
+      if (bioMatch) {
+        bio = bioMatch[1].trim();
+      }
+    }
+    
+    // Skills: from SKILLS section
+    const skillsSection = sections['skills'] || '';
     const skills = skillsSection
       ? skillsSection.replace(/●/g, '\n').split(/\n|,|•/).map(s => s.trim()).filter(s => s && s.length < 50)
       : [];
-    // Experience
-    const expSection = extractSection(text, 'EXPERIENCE', ['EDUCATION', 'SKILLS', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
+    
+    // Experience: from EXPERIENCE section
+    const expSection = sections['experience'] || '';
     const experience = expSection
       ? expSection.split(/\n{2,}|\n-+\n/).map(block => {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
@@ -150,8 +180,9 @@ export class CVTextExtractor {
           return title || company || desc ? { title, company, description: desc || undefined } : null;
         }).filter(Boolean) as { title: string; company: string; startDate?: string; endDate?: string; description?: string }[]
       : [];
-    // Education
-    const eduSection = extractSection(text, 'EDUCATION', ['EXPERIENCE', 'SKILLS', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
+    
+    // Education: from EDUCATION section
+    const eduSection = sections['education'] || '';
     const education = eduSection
       ? eduSection.split(/\n{2,}|\n-+\n/).map(block => {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
@@ -160,9 +191,9 @@ export class CVTextExtractor {
           return degree || institution ? { degree, institution, year: yearMatch ? yearMatch[0] : undefined } : null;
         }).filter(Boolean) as { degree: string; institution: string; year?: string }[]
       : [];
-    // Projects/Portfolio
-    const projSection = extractSection(text, 'PROJECTS', ['EXPERIENCE', 'EDUCATION', 'SKILLS', 'PORTFOLIO', 'LANGUAGES']) ||
-                       extractSection(text, 'PORTFOLIO', ['EXPERIENCE', 'EDUCATION', 'SKILLS', 'PROJECTS', 'LANGUAGES']);
+    
+    // Projects: from PROJECTS or PORTFOLIO section
+    const projSection = sections['projects'] || sections['portfolio'] || '';
     const projects = projSection
       ? projSection.split(/\n{2,}|\n-+\n/).map(block => {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
@@ -174,6 +205,7 @@ export class CVTextExtractor {
           return name || desc ? { name, description: desc || undefined, technologies } : null;
         }).filter(Boolean) as { name: string; description?: string; technologies?: string[] }[]
       : [];
+    
     return {
       summary,
       bio,
