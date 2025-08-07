@@ -21,7 +21,7 @@ export const errorHandler = (
     res.status(400).json({
       success: false,
       message: error.message,
-      errors: error.errors
+      errors: error.errors ? Object.values(error.errors).flat() : []
     });
     return;
   }
