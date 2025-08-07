@@ -48,10 +48,10 @@ export const uploadCV = asyncHandler(async (
     let portfolio = await VetPortfolio.findOne({ where: { userId } });
     if (portfolio) {
       await portfolio.update({
-        summary: structured.summary,
-        bio: structured.summary,
-        languages: structured.languages,
-        specializations: structured.skills,
+        summary: structured.summary || '',
+        bio: structured.summary || '',
+        languages: structured.languages || [],
+        specializations: structured.skills || [],
         yearsOfExperience: 0,
         availability: '',
         hourlyRate: 0
@@ -59,10 +59,10 @@ export const uploadCV = asyncHandler(async (
     } else {
       portfolio = await VetPortfolio.create({
         userId,
-        summary: structured.summary,
-        bio: structured.summary,
-        languages: structured.languages,
-        specializations: structured.skills,
+        summary: structured.summary || '',
+        bio: structured.summary || '',
+        languages: structured.languages || [],
+        specializations: structured.skills || [],
         yearsOfExperience: 0,
         availability: '',
         hourlyRate: 0
