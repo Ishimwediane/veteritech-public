@@ -233,7 +233,36 @@ export const getUserCV = asyncHandler(async (
 });
   
   
+  // controllers/cv.controller.ts
+
+// ... (existing imports and other controller functions)
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Retrieves all CVs belonging to the authenticated user.
+ */
+export const getUserCVs = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>
+) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const userCVs = await CV.findAll({ where: { userId } });
   
+  if (!userCVs || userCVs.length === 0) {
+    return res.status(404).json({ success: false, message: 'No CVs found for this user.' });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: 'User CVs retrieved successfully',
+    data: userCVs,
+  });
+});
   
   
   

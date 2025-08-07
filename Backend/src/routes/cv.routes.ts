@@ -5,7 +5,7 @@ import {
   updateCV, 
   deleteCV, 
   getCV,
-  getMyCV,
+  getUserCVs,
   getUserCV
 } from '../controllers/cv.controller';
 import { authenticated } from '../middleware/authMiddleware';
@@ -20,7 +20,7 @@ router.post('/upload-ai', authenticated, uploadCVMiddleware.single('cv'), upload
 router.get('/cv/:id', getCV);
 
 // Route for getting the authenticated user's own CV
-router.get('/my-cv', authenticated, getMyCV);
+router.get('/my-cv', authenticated, getUserCVs);
 
 // Route for getting a specific user's CV by user ID (public)
 router.get('/user/:userId/cv', getUserCV);
