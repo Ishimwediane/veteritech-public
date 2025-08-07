@@ -3,12 +3,6 @@ import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 import { uploadToCloudinary } from '../utils/uploadToCloudinary';
 import { CVTextExtractor } from '../utils/cvTextExtractor';
-import VetPortfolio from '../models/VetPortfolio';
-import VetEducation from '../models/VetEducation';
-import VetExperience from '../models/VetExperience';
-import VetSkills from '../models/VetSkills';
-import VetCertifications from '../models/VetCertifications';
-import VetAchievements from '../models/VetAchievements';
 import CV from '../models/CV';
 
 export const uploadCV = asyncHandler(async (
@@ -57,35 +51,4 @@ export const uploadCV = asyncHandler(async (
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Server error', errors: [(error as Error).message] });
   }
-});
-
-export const getPortfolioWithDetails = asyncHandler(async (
-  req: AuthenticatedRequest,
-  res: Response<ApiResponse>
-) => {
-  const userId = req.user?.id;
-  if (!userId) {
-    return res.status(401).json({ success: false, message: 'Unauthorized' });
-  }
-
-  const portfolio = await VetPortfolio.findOne({
-    where: { userId },
-    include: [
-      { model: VetEducation, as: 'education' },
-      { model: VetExperience, as: 'experience' },
-      { model: VetSkills, as: 'skills' },
-      { model: VetCertifications, as: 'certifications' },
-      { model: VetAchievements, as: 'achievements' }
-    ]
-  });
-
-  if (!portfolio) {
-    return res.status(404).json({ success: false, message: 'Portfolio not found' });
-  }
-
-  res.json({
-    success: true,
-    message: 'Portfolio retrieved successfully',
-    data: { portfolio }
-  });
 });

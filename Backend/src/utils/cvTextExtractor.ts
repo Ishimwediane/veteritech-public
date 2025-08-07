@@ -147,8 +147,8 @@ export class CVTextExtractor {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
           const [title = '', company = '', ...rest] = lines;
           const desc = rest.join(' ');
-          return title || company || desc ? { title, company, description: desc } : null;
-        }).filter(Boolean)
+          return title || company || desc ? { title, company, description: desc || undefined } : null;
+        }).filter(Boolean) as { title: string; company: string; startDate?: string; endDate?: string; description?: string }[]
       : [];
     // Education
     const eduSection = extractSection(text, 'EDUCATION', ['EXPERIENCE', 'SKILLS', 'PROJECTS', 'PORTFOLIO', 'LANGUAGES']);
@@ -158,7 +158,7 @@ export class CVTextExtractor {
           const [degree = '', institution = '', ...rest] = lines;
           const yearMatch = block.match(/\b(19|20)\d{2}\b/);
           return degree || institution ? { degree, institution, year: yearMatch ? yearMatch[0] : undefined } : null;
-        }).filter(Boolean)
+        }).filter(Boolean) as { degree: string; institution: string; year?: string }[]
       : [];
     // Projects/Portfolio
     const projSection = extractSection(text, 'PROJECTS', ['EXPERIENCE', 'EDUCATION', 'SKILLS', 'PORTFOLIO', 'LANGUAGES']) ||
@@ -171,8 +171,8 @@ export class CVTextExtractor {
           // Try to extract technologies from the description
           const techMatch = desc.match(/Technologies?:?\s*([\w\s,]+)/i);
           const technologies = techMatch ? techMatch[1].split(',').map(t => t.trim()).filter(Boolean) : undefined;
-          return name || desc ? { name, description: desc, technologies } : null;
-        }).filter(Boolean)
+          return name || desc ? { name, description: desc || undefined, technologies } : null;
+        }).filter(Boolean) as { name: string; description?: string; technologies?: string[] }[]
       : [];
     return {
       summary,

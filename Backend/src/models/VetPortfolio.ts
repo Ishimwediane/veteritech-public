@@ -1,7 +1,6 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import sequelize from '../config/database';
 import Users from './user';
-import VetEducation from './VetEducation';
 
 export interface VetPortfolioAttributes {
   id?: number;
