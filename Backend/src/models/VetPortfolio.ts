@@ -1,6 +1,7 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import sequelize from '../config/database';
 import Users from './user';
+import VetEducation from './VetEducation';
 
 export interface VetPortfolioAttributes {
   id?: number;
@@ -59,5 +60,6 @@ VetPortfolio.init(
 );
 
 VetPortfolio.belongsTo(Users, { foreignKey: 'userId', as: 'user' });
+VetPortfolio.hasMany(VetEducation, { foreignKey: 'portfolioId', as: 'education' });
 
 export default VetPortfolio; 
