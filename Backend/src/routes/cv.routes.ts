@@ -5,6 +5,6 @@ import { upload } from '../middleware/upload'; // your multer setup
 
 const router = express.Router();
 
-router.post('/upload-ai', authenticated, upload.single('file'), uploadCVWithAI);
+router.post('/upload-ai', authenticated, upload.single('cv'), uploadCVWithAI);
 
 export default router;
