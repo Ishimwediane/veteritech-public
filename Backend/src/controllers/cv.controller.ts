@@ -10,6 +10,7 @@ import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 
 /**
  * Uploads and parses a CV file using AI, then saves the result to the database.
+ * Checks if user already has a CV and prevents multiple uploads.
  */
 export const uploadCVWithAI = asyncHandler(async (
   req: AuthenticatedRequest,
@@ -22,6 +23,23 @@ export const uploadCVWithAI = asyncHandler(async (
 
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'CV file is required' });
+  }
+
+  // Check if user already has a CV
+  const existingCV = await CV.findOne({ where: { userId } });
+  if (existingCV) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'You already have a CV uploaded. Please update your existing CV or delete it first before uploading a new one.',
+      data: {
+        existingCV: {
+          id: existingCV.id,
+          fileUrl: existingCV.fileUrl,
+          createdAt: existingCV.createdAt,
+          updatedAt: existingCV.updatedAt
+        }
+      }
+    });
   }
 
   let fileUrl = '';
@@ -197,6 +215,67 @@ export const getMyCV = asyncHandler(async (
 // ----------------------------------------------------------------------------------------------------
 
 /**
+ * Downloads a CV file by redirecting to the Cloudinary URL.
+ * Only the CV owner can download their own CV.
+ */
+export const downloadCV = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
+  const userId = req.user?.id;
+  const { id } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const cv = await CV.findOne({ where: { id, userId } });
+  if (!cv) {
+    return res.status(404).json({ success: false, message: 'CV not found or you do not have permission to download it' });
+  }
+
+  if (!cv.fileUrl) {
+    return res.status(404).json({ success: false, message: 'CV file not found' });
+  }
+
+  // Redirect to the Cloudinary URL for download
+  res.redirect(cv.fileUrl);
+});
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
+ * Downloads the authenticated user's own CV file.
+ */
+export const downloadMyCV = asyncHandler(async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
+  const userId = req.user?.id;
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  const cv = await CV.findOne({ where: { userId } });
+  if (!cv) {
+    return res.status(404).json({ 
+      success: false, 
+      message: 'No CV found for this user. Please upload your CV first.' 
+    });
+  }
+
+  if (!cv.fileUrl) {
+    return res.status(404).json({ success: false, message: 'CV file not found' });
+  }
+
+  // Redirect to the Cloudinary URL for download
+  res.redirect(cv.fileUrl);
+});
+
+// ----------------------------------------------------------------------------------------------------
+
+/**
  * Retrieves all CVs for a specific user (for admin purposes or public viewing).
  * This endpoint can be used to get CVs for veterinarians or other users.
  */
@@ -231,11 +310,6 @@ export const getUserCV = asyncHandler(async (
     },
   });
 });
-  
-  
-  // controllers/cv.controller.ts
-
-// ... (existing imports and other controller functions)
 
 // ----------------------------------------------------------------------------------------------------
 
