@@ -2,101 +2,120 @@
 
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useCart, CartItem } from './CartContext';
-import { jwtDecode } from 'jwt-decode';
+import { useCart } from './CartContext';
+import axios from 'axios';
 
+// --- STEP 1: Standardize the User interface. Remove 'location'. ---
 export interface User {
-  id: number;
+  id: string;
   name: string;
   email: string;
   role: 'user' | 'farmer' | 'veterinarian' | 'admin';
-  purchaseHistory: number[];
+  address?: string; // We will use 'address' consistently.
+  specialization?: string[];
+  availability?: string;
+  photoUrl?: string;
+  token: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  login: (userData: User, token: string) => void;
+  login: (userData: Omit<User, 'token'>, token: string) => void;
   logout: () => void;
+  updateUser: (updatedData: Partial<User>) => void;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const API_BASE_URL = 'https://veteritech.onrender.com';
 
-// Utility to extract role from token (for future use)
-export function getRoleFromToken(token: string): string | null {
-  try {
-    const decoded: any = jwtDecode(token);
-    return decoded.role || null;
-  } catch {
-    return null;
-  }
-}
-
-const AuthLogic = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const { cart, setCart, clearCart } = useCart(); 
+  const { clearCart } = useCart();
 
+  // --- STEP 2: Make the useEffect hook robust. Fetch fresh profile from server. ---
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    const userData = localStorage.getItem('userData');
-    if (token && userData) {
-      setUser(JSON.parse(userData));
-    }
-    setIsLoading(false);
-  }, []);
+    const initializeAuth = async () => {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        try {
+          // Use the token to get the LATEST user profile from the server
+          const response = await axios.get(`${API_BASE_URL}/auth/profile`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
 
-  const login = async (userData: User, token: string) => {
-    const guestCart: CartItem[] = JSON.parse(localStorage.getItem('veteri-tech-cart') || '[]');
+          // The response.data has the full user profile (including 'address')
+          const fullUser: User = { ...response.data, token };
 
-    const savedCartFromDB: CartItem[] = [
-    ]; 
-    
-    const combinedCartMap = new Map<number, CartItem>();
+          setUser(fullUser);
+          // Store the full, correct user object in localStorage
+          localStorage.setItem('userData', JSON.stringify(fullUser));
 
-    savedCartFromDB.forEach(item => combinedCartMap.set(item.id, item));
-    guestCart.forEach(item => combinedCartMap.set(item.id, item));
-    
-    const mergedCart = Array.from(combinedCartMap.values());
+        } catch (error) {
+          console.error("Auth token is invalid or expired, logging out.", error);
+          logout(); // Clears invalid token and data
+        }
+      }
+      setIsLoading(false);
+    };
 
-    setCart(mergedCart);
-    
-    
-    localStorage.setItem('userData', JSON.stringify(userData));
+    initializeAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // The empty dependency array is correct here, it should only run once.
+
+  // --- STEP 3: Simplify the login function. No more renaming. ---
+  const login = (userDataFromApi: Omit<User, 'token'>, token: string) => {
+    // The user object is now perfect as-is. Just add the token.
+    const completeUser: User = {
+      ...userDataFromApi,
+      token: token
+    };
+
+    setUser(completeUser);
+    localStorage.setItem('userData', JSON.stringify(completeUser)); // Store the whole object
     localStorage.setItem('authToken', token);
-    setUser(userData);
 
-    switch (userData.role) {
-      case 'farmer':
-        router.push('/farmer/dashboard');
-        break;
-      case 'veterinarian':
-        router.push('/veterinarian/dashboard');
-        break;
-      case 'admin':
-        router.push('/adminDashboard/admin');
-        break;
+    switch (userDataFromApi.role) {
+      case 'farmer': router.push('/farmer/dashboard'); break;
+      case 'veterinarian': router.push('/veterinarian/dashboard'); break;
+      case 'admin': router.push('/adminDashboard/admin'); break;
+      default: router.push('/');
     }
+  };
+
+  // --- STEP 4: Simplify the updateUser function. ---
+  const updateUser = (updatedData: Partial<User>) => {
+    setUser(currentUser => {
+      if (!currentUser) return null;
+
+      // Merge the old state with the new data. Simple and clean.
+      const newUserState = { ...currentUser, ...updatedData };
+
+      // Save the updated, complete user object back to localStorage.
+      localStorage.setItem('userData', JSON.stringify(newUserState));
+
+      return newUserState;
+    });
   };
 
   const logout = () => {
     clearCart();
-    
     localStorage.removeItem('userData');
     localStorage.removeItem('authToken');
     setUser(null);
     router.push('/login');
   };
 
-  const value = { user, login, logout, isAuthenticated: !!user, isLoading };
+  const value = { user, login, logout, updateUser, isAuthenticated: !!user, isLoading };
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-gray-100"><p className="text-lg font-semibold text-gray-700">Loading Application...</p></div>;
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  return <AuthLogic>{children}</AuthLogic>;
 };
 
 export const useAuth = () => {

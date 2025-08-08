@@ -119,6 +119,7 @@ const ReportsPage = () => {
   return (
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
+<<<<<<< HEAD
       <div className="flex-1 flex flex-col">
         {/* Title Bar */}
         <div className="bg-white shadow px-6 py-4 flex items-center justify-between">
@@ -135,6 +136,26 @@ const ReportsPage = () => {
                   <div
                     key={report.id}
                     className="bg-white rounded-xl shadow-md hover:shadow-2xl transition-all duration-200 transform hover:scale-105 active:scale-100 p-5 flex flex-col relative cursor-pointer"
+=======
+      <div className="flex-1 flex flex-col w-full">
+        {/* Title Bar */}
+        <div className="bg-white shadow px-4 lg:px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl lg:text-2xl font-bold text-green-900 pl-8 lg:pl-0">User Reports</h2>
+        </div>
+        {/* Content */}
+        <div className="p-4 lg:p-6 overflow-y-auto flex-1">
+          <div className="bg-white p-4 lg:p-6 rounded-lg">
+            {reports.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-gray-600">No reports found.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+                {reports.map((report) => (
+                  <div
+                    key={report.id}
+                    className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-200 border border-gray-200 p-4 lg:p-5 flex flex-col relative cursor-pointer"
+>>>>>>> main
                   >
                     {/* Three-dot menu */}
                     <div className="absolute top-2 right-2 z-10">

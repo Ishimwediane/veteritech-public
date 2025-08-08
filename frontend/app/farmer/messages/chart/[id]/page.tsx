@@ -6,35 +6,41 @@ import { io, Socket } from 'socket.io-client';
 import { useAuth } from '@/app/context/AuthContext';
 
 const ChatPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>(); // id = veterinarianId
+  const { id } = useParams<{ id: string }>(); // veterinarianId from URL
   const { user } = useAuth();
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const socketRef = useRef<Socket | null>(null);
 
-  // 1. Connect and join chat session
   useEffect(() => {
-    if (!user) return;
+    if (!user || !id) return;
+
     const token = localStorage.getItem('authToken');
+    const veterinarianId = parseInt(id);
+
     socketRef.current = io('https://veteritech.onrender.com', {
-      auth: { token }
+      auth: { token },
     });
 
-    // Join or create chat session
-    socketRef.current.emit('joinChat', { farmerId: user.id, veterinarianId: Number(id) }, (response: any) => {
-      setSessionId(response.sessionId);
-      // Fetch messages for this session
-      fetch(`https://veteritech.onrender.com/chat/sessions/${response.sessionId}/messages`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-        .then(res => res.json())
-        .then(data => setMessages(data.messages || []));
-    });
+    // Join or create a chat session
+    socketRef.current.emit(
+      'joinChat',
+      { farmerId: user.id, veterinarianId },
+      (response: any) => {
+        setSessionId(response.sessionId);
 
-    // Listen for incoming messages
+        // Load messages for this session
+        fetch(`https://veteritech.onrender.com/chat/sessions/${response.sessionId}/messages`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => res.json())
+          .then((data) => setMessages(data.messages || []));
+      }
+    );
+
     socketRef.current.on('chatMessage', (msg) => {
-      setMessages(prev => [...prev, msg]);
+      setMessages((prev) => [...prev, msg]);
     });
 
     return () => {
@@ -42,7 +48,6 @@ const ChatPage: React.FC = () => {
     };
   }, [id, user]);
 
-  // 2. Send message
   const handleSend = () => {
     if (!newMessage.trim() || !sessionId) return;
     socketRef.current?.emit('chatMessage', { sessionId, content: newMessage });
@@ -52,7 +57,8 @@ const ChatPage: React.FC = () => {
   return (
     <div className="p-6">
       <h1 className="text-xl font-bold mb-4">Chat with Veterinarian #{id}</h1>
-      <div className="border rounded-lg p-4 mb-4 h-64 overflow-y-auto bg-gray-50">
+
+      <div className="border rounded-lg p-4 mb-4 h-72 overflow-y-auto bg-gray-50">
         {messages.map((msg, idx) => (
           <div
             key={idx}
@@ -65,10 +71,13 @@ const ChatPage: React.FC = () => {
             >
               {msg.content}
             </div>
-            <div className="text-xs text-gray-500">{new Date(msg.createdAt).toLocaleTimeString()}</div>
+            <div className="text-xs text-gray-500">
+              {new Date(msg.createdAt).toLocaleTimeString()}
+            </div>
           </div>
         ))}
       </div>
+
       <div className="flex">
         <input
           type="text"
