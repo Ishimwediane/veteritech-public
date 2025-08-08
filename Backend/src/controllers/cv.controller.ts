@@ -106,24 +106,19 @@ export const updateCV = asyncHandler(async (
     return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
 
-  const cv = await CV.findOne({ where: { id, userId } });
-  if (!cv) {
+  // Update and return the full row
+  const [rowsUpdated, [updatedCV]] = await CV.update(
+    { parsedData: updatedData },
+    {
+      where: { id, userId },
+      returning: true // IMPORTANT: returns the full updated record
+    }
+  );
+
+  if (rowsUpdated === 0 || !updatedCV) {
     return res.status(404).json({ 
       success: false, 
       message: 'CV not found or you do not have permission to edit it' 
-    });
-  }
-
-  // Update the parsedData field
-  cv.parsedData = updatedData;
-  await cv.save();
-
-  // Refetch the full CV record for a complete response
-  const updatedCV = await CV.findByPk(id);
-  if (!updatedCV) {
-    return res.status(500).json({ 
-      success: false, 
-      message: 'Error retrieving updated CV' 
     });
   }
 
@@ -140,6 +135,7 @@ export const updateCV = asyncHandler(async (
     }
   });
 });
+
 
 
 // ----------------------------------------------------------------------------------------------------
