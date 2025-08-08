@@ -270,85 +270,85 @@ export default function AdminDashboard() {
       <Toaster position="top-right" />
       <Sidebar />
       {/* Main Content */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col w-full">
         {/* Top Navbar */}
-        <div className="bg-white shadow-md px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-green-800">Welcome Admin 👋</h2>
+        <div className="bg-white shadow-md px-4 lg:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <h2 className="text-lg lg:text-xl font-bold text-green-800 pl-12 lg:pl-0">Welcome Admin 👋</h2>
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-600">{user?.name || "Admin Name"}</span>
             <img
               src="https://i.pravatar.cc/300"
               alt="Admin Avatar"
-              className="w-10 h-10 rounded-full border-2 border-green-600"
+              className="w-8 h-8 lg:w-10 lg:h-10 rounded-full border-2 border-green-600"
             />
           </div>
         </div>
         {/* Dashboard Cards */}
-        <div className="p-6 overflow-y-auto">
+        <div className="p-4 lg:p-6 overflow-y-auto flex-1">
           {statsError && (
             <div className="mb-4 text-red-600 font-semibold">{statsError}</div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
-            <div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition">
-              <h3 className="text-lg font-semibold text-gray-700">Total Users</h3>
-              <p className="text-2xl font-bold text-green-700 mt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-6 mb-4 lg:mb-8">
+            <div className="bg-white p-3 lg:p-6 rounded-lg lg:rounded-2xl shadow-md hover:shadow-lg transition">
+              <h3 className="text-sm lg:text-lg font-semibold text-gray-700">Total Users</h3>
+              <p className="text-lg lg:text-2xl font-bold text-green-700 mt-1 lg:mt-2">
                 {loadingStats ? "..." : stats.users}
               </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition">
-              <h3 className="text-lg font-semibold text-gray-700">Total Products</h3>
-              <p className="text-2xl font-bold text-green-700 mt-2">
+            <div className="bg-white p-3 lg:p-6 rounded-lg lg:rounded-2xl shadow-md hover:shadow-lg transition">
+              <h3 className="text-sm lg:text-lg font-semibold text-gray-700">Total Products</h3>
+              <p className="text-lg lg:text-2xl font-bold text-green-700 mt-1 lg:mt-2">
                 {loadingStats ? "..." : stats.products}
               </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition">
-              <h3 className="text-lg font-semibold text-gray-700">Product Clicks</h3>
-              <p className="text-2xl font-bold text-green-700 mt-2">
+            <div className="bg-white p-3 lg:p-6 rounded-lg lg:rounded-2xl shadow-md hover:shadow-lg transition">
+              <h3 className="text-sm lg:text-lg font-semibold text-gray-700">Product Clicks</h3>
+              <p className="text-lg lg:text-2xl font-bold text-green-700 mt-1 lg:mt-2">
                 {loadingStats ? "..." : stats.productClicks}
               </p>
             </div>
           </div>
 
           {/* Testimonies and FAQs Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-6 mb-4 lg:mb-8">
             {/* Testimonies Card */}
-            <div className="bg-white rounded-2xl shadow-md p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-green-800">Testimonies</h3>
+            <div className="bg-white rounded-lg lg:rounded-2xl shadow-md p-3 lg:p-6">
+              <div className="flex items-center justify-between mb-3 lg:mb-4">
+                <h3 className="text-sm lg:text-lg font-bold text-green-800">Testimonies</h3>
                 <button 
                   onClick={() => { 
                     setTestimonyForm({ id: null, name: "", content: "" }); 
                     setTestimonyEditMode(false); 
                     setTestimonyModal(true); 
                   }} 
-                  className="bg-green-700 text-white p-2 rounded-full hover:bg-green-600 transition"
+                  className="bg-green-700 text-white p-1.5 lg:p-2 rounded-full hover:bg-green-600 transition"
                 >
-                  <Plus size={16} />
+                  <Plus size={14} className="lg:w-4 lg:h-4" />
                 </button>
               </div>
               {loadingTestimonies ? (
-                <div className="text-gray-500">Loading...</div>
+                <div className="text-gray-500 text-sm">Loading...</div>
               ) : (
-                <div className="space-y-3 max-h-64 overflow-y-auto">
+                <div className="space-y-2 lg:space-y-3 max-h-48 lg:max-h-64 overflow-y-auto">
                   {testimonies.map((t) => (
-                    <div key={t.id} className="border border-gray-200 p-3 rounded-lg">
+                    <div key={t.id} className="border border-gray-200 p-2 lg:p-3 rounded-lg">
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <div className="font-semibold text-gray-800">{t.name}</div>
-                          <div className="text-gray-600 text-sm mt-1">{t.content}</div>
+                          <div className="font-semibold text-gray-800 text-sm lg:text-base">{t.name}</div>
+                          <div className="text-gray-600 text-xs lg:text-sm mt-1">{t.content}</div>
                         </div>
-                        <div className="flex gap-2 ml-3">
+                        <div className="flex gap-1 lg:gap-2 ml-2 lg:ml-3">
                           <button 
                             onClick={() => handleTestimonyEdit(t)} 
                             className="text-green-600 hover:text-green-700 p-1"
                           >
-                            <Edit size={16} />
+                            <Edit size={14} className="lg:w-4 lg:h-4" />
                           </button>
                           <button 
                             onClick={() => handleTestimonyDelete(t.id)} 
                             className="text-green-600 hover:text-green-700 p-1"
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={14} className="lg:w-4 lg:h-4" />
                           </button>
                         </div>
                       </div>
@@ -359,43 +359,43 @@ export default function AdminDashboard() {
             </div>
 
             {/* FAQs Card */}
-            <div className="bg-white rounded-2xl shadow-md p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-green-800">Frequently Asked Questions</h3>
+            <div className="bg-white rounded-lg lg:rounded-2xl shadow-md p-3 lg:p-6">
+              <div className="flex items-center justify-between mb-3 lg:mb-4">
+                <h3 className="text-sm lg:text-lg font-bold text-green-800">FAQs</h3>
                 <button 
                   onClick={() => { 
                     setFaqForm({ id: null, question: "", answer: "" }); 
                     setFaqEditMode(false); 
                     setFaqModal(true); 
                   }} 
-                  className="bg-green-700 text-white p-2 rounded-full hover:bg-green-600 transition"
+                  className="bg-green-700 text-white p-1.5 lg:p-2 rounded-full hover:bg-green-600 transition"
                 >
-                  <Plus size={16} />
+                  <Plus size={14} className="lg:w-4 lg:h-4" />
                 </button>
               </div>
               {loadingFaqs ? (
-                <div className="text-gray-500">Loading...</div>
+                <div className="text-gray-500 text-sm">Loading...</div>
               ) : (
-                <div className="space-y-3 max-h-64 overflow-y-auto">
+                <div className="space-y-2 lg:space-y-3 max-h-48 lg:max-h-64 overflow-y-auto">
                   {faqs.map((f) => (
-                    <div key={f.id} className="border border-gray-200 p-3 rounded-lg">
+                    <div key={f.id} className="border border-gray-200 p-2 lg:p-3 rounded-lg">
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <div className="font-semibold text-gray-800">Q: {f.question}</div>
-                          <div className="text-gray-600 text-sm mt-1">A: {f.answer}</div>
+                          <div className="font-semibold text-gray-800 text-sm lg:text-base">{f.question}</div>
+                          <div className="text-gray-600 text-xs lg:text-sm mt-1">{f.answer}</div>
                         </div>
-                        <div className="flex gap-2 ml-3">
+                        <div className="flex gap-1 lg:gap-2 ml-2 lg:ml-3">
                           <button 
                             onClick={() => handleFaqEdit(f)} 
                             className="text-green-600 hover:text-green-700 p-1"
                           >
-                            <Edit size={16} />
+                            <Edit size={14} className="lg:w-4 lg:h-4" />
                           </button>
                           <button 
                             onClick={() => handleFaqDelete(f.id)} 
                             className="text-green-600 hover:text-green-700 p-1"
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={14} className="lg:w-4 lg:h-4" />
                           </button>
                         </div>
                       </div>
@@ -407,46 +407,46 @@ export default function AdminDashboard() {
           </div>
 
           {/* Team Card - Full Width */}
-          <div className="bg-white rounded-2xl shadow-md p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-green-800">Team Members</h3>
+          <div className="bg-white rounded-lg lg:rounded-2xl shadow-md p-3 lg:p-6">
+            <div className="flex items-center justify-between mb-3 lg:mb-4">
+              <h3 className="text-sm lg:text-lg font-bold text-green-800">Team Members</h3>
               <button 
                 onClick={() => { 
                   setTeamForm({ id: null, name: "", title: "", image: "" }); 
                   setTeamEditMode(false); 
                   setTeamModal(true); 
                 }} 
-                className="bg-green-700 text-white p-2 rounded-full hover:bg-green-600 transition"
+                className="bg-green-700 text-white p-1.5 lg:p-2 rounded-full hover:bg-green-600 transition"
               >
-                <Plus size={16} />
+                <Plus size={14} className="lg:w-4 lg:h-4" />
               </button>
             </div>
             {loadingTeam ? (
-              <div className="text-gray-500">Loading...</div>
+              <div className="text-gray-500 text-sm">Loading...</div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
                 {team.map((m) => (
-                  <div key={m.id} className="border border-gray-200 p-4 rounded-lg">
+                  <div key={m.id} className="border border-gray-200 p-3 lg:p-4 rounded-lg">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <img src={m.image} alt={m.name} className="w-12 h-12 rounded-full object-cover border-2 border-green-200" />
+                      <div className="flex items-center gap-2 lg:gap-3">
+                        <img src={m.image} alt={m.name} className="w-10 h-10 lg:w-12 lg:h-12 rounded-full object-cover border-2 border-green-200" />
                         <div>
-                          <div className="font-semibold text-gray-800">{m.name}</div>
-                          <div className="text-gray-600 text-sm">{m.title}</div>
+                          <div className="font-semibold text-gray-800 text-sm lg:text-base">{m.name}</div>
+                          <div className="text-gray-600 text-xs lg:text-sm">{m.title}</div>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1 lg:gap-2">
                         <button 
                           onClick={() => handleTeamEdit(m)} 
                           className="text-green-600 hover:text-green-700 p-1"
                         >
-                          <Edit size={16} />
+                          <Edit size={14} className="lg:w-4 lg:h-4" />
                         </button>
                         <button 
                           onClick={() => handleTeamDelete(m.id)} 
                           className="text-green-600 hover:text-green-700 p-1"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} className="lg:w-4 lg:h-4" />
                         </button>
                       </div>
                     </div>
@@ -458,8 +458,8 @@ export default function AdminDashboard() {
 
           {/* Testimony Modal */}
           {testimonyModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-              <form onSubmit={handleTestimonySubmit} className="bg-white p-6 rounded-lg shadow-lg w-96">
+            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
+              <form onSubmit={handleTestimonySubmit} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h4 className="font-bold mb-4 text-lg">{testimonyEditMode ? "Edit" : "Add"} Testimony</h4>
                 <input 
                   required 
@@ -497,8 +497,8 @@ export default function AdminDashboard() {
 
           {/* FAQ Modal */}
           {faqModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-              <form onSubmit={handleFaqSubmit} className="bg-white p-6 rounded-lg shadow-lg w-96">
+            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
+              <form onSubmit={handleFaqSubmit} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h4 className="font-bold mb-4 text-lg">{faqEditMode ? "Edit" : "Add"} FAQ</h4>
                 <input 
                   required 
@@ -536,8 +536,8 @@ export default function AdminDashboard() {
 
           {/* Team Modal */}
           {teamModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-              <form onSubmit={handleTeamSubmit} className="bg-white p-6 rounded-lg shadow-lg w-96">
+            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
+              <form onSubmit={handleTeamSubmit} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h4 className="font-bold mb-4 text-lg">{teamEditMode ? "Edit" : "Add"} Team Member</h4>
                 <input 
                   required 

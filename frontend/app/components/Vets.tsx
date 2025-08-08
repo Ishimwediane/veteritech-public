@@ -455,9 +455,9 @@ export default function VeterinariansPage() {
                 <div className="mt-6">
                   <Button
                     onClick={() => handleChatClick(vet.id)}
-                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-amber-700"
+                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-amber-700 "
                   >
-                    <MessageSquare className="h-4 w-4 mr-2" />
+                    <MessageSquare className="h-4 w- mr-2" />
                     Chat with Vet
                   </Button>
                 </div>

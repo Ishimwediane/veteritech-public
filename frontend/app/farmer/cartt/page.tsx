@@ -36,7 +36,7 @@ const CartPage = () => {
         {cart.length === 0 ? (
           <div className="text-center bg-white p-10 rounded-lg shadow-md">
             <p className="text-xl text-gray-600">Your cart is empty.</p>
-            <Link href="/product" className="mt-6 inline-block px-8 py-3 bg-[#006838] text-white font-semibold rounded-lg hover:bg-green-800 transition-colors">
+            <Link href="/farmer/products" className="mt-6 inline-block px-8 py-3 bg-[#006838] text-white font-semibold rounded-lg hover:bg-green-800 transition-colors">
               Continue Shopping
             </Link>
           </div>

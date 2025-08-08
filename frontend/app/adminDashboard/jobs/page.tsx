@@ -165,29 +165,28 @@ export default function AdminJobsPage() {
   return (
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
-      <div className="flex-1 flex flex-col p-6 overflow-y-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-green-900">All Jobs</h2>
-          <div className="flex items-center gap-4">
+      <div className="flex-1 flex flex-col w-full p-4 lg:p-6 overflow-y-auto">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+          <h2 className="text-xl lg:text-2xl font-bold text-green-900 pl-8 lg:pl-0">All Jobs</h2>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <input
               type="text"
               placeholder="Search jobs..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="border rounded px-3 py-1 text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
-              style={{ minWidth: 200 }}
+              className="border rounded-lg px-3 py-2 text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
             />
             <select
               value={filter}
               onChange={e => setFilter(e.target.value as 'all' | 'pending' | 'completed')}
-              className="border rounded px-3 py-1 text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
+              className="border rounded-lg px-3 py-2 text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
             >
               <option value="all">All Jobs</option>
               <option value="pending">Pending Jobs</option>
               <option value="completed">Completed Jobs</option>
             </select>
             <button
-              className="bg-green-800 text-white px-4 py-2 rounded hover:bg-green-700"
+              className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700"
               onClick={() => setShowForm((v) => !v)}
             >
               {showForm ? "Cancel" : "+ Post Job"}
@@ -195,7 +194,7 @@ export default function AdminJobsPage() {
           </div>
         </div>
         {showForm && (
-          <form onSubmit={handlePostJob} className="bg-white p-6 rounded-xl shadow-lg mb-8 grid gap-4 max-w-xl">
+          <form onSubmit={handlePostJob} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg mb-6 lg:mb-8 grid gap-4 max-w-xl">
             <input
               name="title"
               value={form.title}
@@ -238,7 +237,7 @@ export default function AdminJobsPage() {
             />
             <button
               type="submit"
-              className="bg-green-800 text-white px-6 py-2 rounded hover:bg-green-700"
+              className="bg-green-800 text-white px-4 lg:px-6 py-2 rounded-lg hover:bg-green-700"
               disabled={formLoading}
             >
               {formLoading ? "Posting..." : "Post Job"}
@@ -247,22 +246,29 @@ export default function AdminJobsPage() {
             {formSuccess && <p className="text-green-700 font-medium">{formSuccess}</p>}
           </form>
         )}
-        <div className="bg-white p-6 rounded-xl shadow-lg">
+        <div className="bg-white p-4 lg:p-6 rounded-lg shadow-lg">
           {loading ? (
-            <p className="text-gray-600">Loading jobs...</p>
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+              <span className="ml-3 text-gray-600">Loading jobs...</span>
+            </div>
           ) : error ? (
-            <p className="text-red-600 font-medium">{error}</p>
+            <div className="text-center py-8">
+              <p className="text-red-600 font-medium">{error}</p>
+            </div>
           ) : jobs.length === 0 ? (
-            <p className="text-gray-600">No jobs found.</p>
+            <div className="text-center py-8">
+              <p className="text-gray-600">No jobs found.</p>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
               {jobs
                 .filter(job =>
                   job.title.toLowerCase().includes(search.toLowerCase()) ||
                   job.description.toLowerCase().includes(search.toLowerCase())
                 )
                 .map((job) => (
-                <div key={job.id} className="bg-gray-50 rounded-xl shadow p-5 flex flex-col relative">
+                <div key={job.id} className="bg-gray-50 rounded-xl shadow p-4 lg:p-5 flex flex-col relative border border-gray-200">
                   <div className="absolute top-2 right-2 z-10">
                     <button
                       onClick={() => setMenuOpenId(menuOpenId === job.id ? null : job.id)}
