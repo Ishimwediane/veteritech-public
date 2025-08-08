@@ -95,40 +95,46 @@ export const uploadCVWithAI = asyncHandler(async (
  * Updates an existing CV's parsed data. Only the CV owner can perform this action.
  */
 export const updateCV = asyncHandler(async (
-req: AuthenticatedRequest,
-res: Response<ApiResponse>) => {
-const userId = req.user?.id;
-const { id } = req.params;
-const updatedData = req.body; // This will be { parsedData: { ... } }
-if (!userId) {
-  return res.status(401).json({ success: false, message: 'Unauthorized' });
-}
-// Update and return the full row
-const [rowsUpdated, [updatedCV]] = await CV.update(
-  { parsedData: updatedData.parsedData }, // Correctly access the nested parsedData
-  {
-    where: { id, userId },
-    returning: true // IMPORTANT: returns the full updated record
+  req: AuthenticatedRequest,
+  res: Response<ApiResponse>
+) => {
+  const userId = req.user?.id;
+  const { id } = req.params;
+  const updatedFields = req.body; // Partial fields to update
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
-);
-if (rowsUpdated === 0 || !updatedCV) {
-  return res.status(404).json({
-    success: false,
-    message: 'CV not found or you do not have permission to edit it'
+
+  const cv = await CV.findOne({ where: { id, userId } });
+  if (!cv) {
+    return res.status(404).json({ 
+      success: false, 
+      message: 'CV not found or you do not have permission to edit it' 
+    });
+  }
+
+  // Merge new fields into the existing parsedData
+  cv.parsedData = {
+    ...cv.parsedData,  // keep existing fields
+    ...updatedFields   // overwrite or add new fields
+  };
+
+  await cv.save();
+
+  // Return full CV with all fields
+  return res.status(200).json({
+    success: true,
+    message: 'CV updated successfully',
+    data: {
+      id: cv.id,
+      userId: cv.userId,
+      fileUrl: cv.fileUrl,
+      parsedData: cv.parsedData, // full merged object
+      createdAt: cv.createdAt,
+      updatedAt: cv.updatedAt
+    }
   });
-}
-return res.status(200).json({
-  success: true,
-  message: 'CV updated successfully',
-  data: {
-    id: updatedCV.id,
-    userId: updatedCV.userId,
-    fileUrl: updatedCV.fileUrl,
-    parsedData: updatedCV.parsedData,
-    createdAt: updatedCV.createdAt,
-    updatedAt: updatedCV.updatedAt
-  }
-});
 });
 
 
