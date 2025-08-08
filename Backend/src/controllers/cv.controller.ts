@@ -95,45 +95,40 @@ export const uploadCVWithAI = asyncHandler(async (
  * Updates an existing CV's parsed data. Only the CV owner can perform this action.
  */
 export const updateCV = asyncHandler(async (
-  req: AuthenticatedRequest,
-  res: Response<ApiResponse>
-) => {
-  const userId = req.user?.id;
-  const { id } = req.params;
-  const updatedData = req.body;
-
-  if (!userId) {
-    return res.status(401).json({ success: false, message: 'Unauthorized' });
+req: AuthenticatedRequest,
+res: Response<ApiResponse>) => {
+const userId = req.user?.id;
+const { id } = req.params;
+const updatedData = req.body; // This will be { parsedData: { ... } }
+if (!userId) {
+  return res.status(401).json({ success: false, message: 'Unauthorized' });
+}
+// Update and return the full row
+const [rowsUpdated, [updatedCV]] = await CV.update(
+  { parsedData: updatedData.parsedData }, // Correctly access the nested parsedData
+  {
+    where: { id, userId },
+    returning: true // IMPORTANT: returns the full updated record
   }
-
-  // Update and return the full row
-  const [rowsUpdated, [updatedCV]] = await CV.update(
-    { parsedData: updatedData },
-    {
-      where: { id, userId },
-      returning: true // IMPORTANT: returns the full updated record
-    }
-  );
-
-  if (rowsUpdated === 0 || !updatedCV) {
-    return res.status(404).json({ 
-      success: false, 
-      message: 'CV not found or you do not have permission to edit it' 
-    });
-  }
-
-  return res.status(200).json({
-    success: true,
-    message: 'CV updated successfully',
-    data: {
-      id: updatedCV.id,
-      userId: updatedCV.userId,
-      fileUrl: updatedCV.fileUrl,
-      parsedData: updatedCV.parsedData,
-      createdAt: updatedCV.createdAt,
-      updatedAt: updatedCV.updatedAt
-    }
+);
+if (rowsUpdated === 0 || !updatedCV) {
+  return res.status(404).json({
+    success: false,
+    message: 'CV not found or you do not have permission to edit it'
   });
+}
+return res.status(200).json({
+  success: true,
+  message: 'CV updated successfully',
+  data: {
+    id: updatedCV.id,
+    userId: updatedCV.userId,
+    fileUrl: updatedCV.fileUrl,
+    parsedData: updatedCV.parsedData,
+    createdAt: updatedCV.createdAt,
+    updatedAt: updatedCV.updatedAt
+  }
+});
 });
 
 
