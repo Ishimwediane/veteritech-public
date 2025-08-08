@@ -321,23 +321,22 @@ export const getUserCVs = asyncHandler(async (
   res: Response<ApiResponse>
 ) => {
   const userId = req.user?.id;
+  
   if (!userId) {
     return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
 
   const userCVs = await CV.findAll({ where: { userId } });
-  
-  if (!userCVs || userCVs.length === 0) {
-    return res.status(404).json({ success: false, message: 'No CVs found for this user.' });
-  }
 
   return res.status(200).json({
     success: true,
-    message: 'User CVs retrieved successfully',
-    data: userCVs,
+    message: userCVs.length > 0
+      ? 'User CVs retrieved successfully'
+      : 'No CVs found for this user.',
+    data: userCVs, // Will be [] if none
   });
 });
-  
+
   
   
 
