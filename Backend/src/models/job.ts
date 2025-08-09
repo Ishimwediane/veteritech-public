@@ -12,7 +12,7 @@ export interface JobAttributes {
   postedBy: number;
   status?: 'pending' | 'assigned' | 'completed' | 'private';
   savedBy?: number[];
-  assignedTo?: number;
+  assignedTo?: number | null;
   isPrivate?: boolean;
   createdAt?: Date;
 }
@@ -29,7 +29,7 @@ class Job extends Model<JobAttributes, JobCreationAttributes> implements JobAttr
   public postedBy!: number;
   public status!: 'pending' | 'assigned' | 'completed' | 'private';
   public savedBy!: number[];
-  public assignedTo?: number;
+  public assignedTo?: number | null;
   public isPrivate!: boolean;
   public readonly createdAt!: Date;
 }

@@ -30,7 +30,7 @@ export class JobService {
     return await Job.findAll({ 
       where: { 
         isPrivate: false,
-        assignedTo: { [Op.is]: null },
+        assignedTo: null,
         status: 'pending'
       },
       order: [['createdAt', 'DESC']] 
@@ -42,7 +42,7 @@ export class JobService {
     return await Job.findAll({
       where: { 
         isPrivate: false,
-        assignedTo: { [Op.is]: null },
+        assignedTo: null,
         status: 'pending'
       },
       order: [['createdAt', 'DESC']],
@@ -99,7 +99,7 @@ export class JobService {
       where: {
         savedBy: { [Op.contains]: [userId] },
         isPrivate: false,
-        assignedTo: { [Op.is]: null },
+        assignedTo: null,
         status: 'pending'
       },
       order: [['createdAt', 'DESC']],
