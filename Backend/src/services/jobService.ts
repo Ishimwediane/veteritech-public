@@ -6,10 +6,30 @@ export class JobService {
     return await Job.create(data);
   }
 
+  async getAllJobsForAdmin() {
+    return await Job.findAll({
+      order: [['createdAt', 'DESC']],
+      include: [
+        {
+          model: Users,
+          as: 'user',
+          attributes: ['id', 'name', 'email']
+        },
+        {
+          model: Users,
+          as: 'assignedVet',
+          attributes: ['id', 'name', 'email', 'specialization']
+        }
+      ]
+    });
+  }
+
   async getAll() {
+    // Public feed shows only unassigned jobs
     return await Job.findAll({ 
       where: { 
         isPrivate: false,
+        assignedTo: null,
         status: 'pending'
       },
       order: [['createdAt', 'DESC']] 
@@ -17,9 +37,11 @@ export class JobService {
   }
 
   async getAllWithUser() {
+    // Public feed shows only unassigned jobs
     return await Job.findAll({
       where: { 
         isPrivate: false,
+        assignedTo: null,
         status: 'pending'
       },
       order: [['createdAt', 'DESC']],
@@ -78,6 +100,7 @@ export class JobService {
           [require('sequelize').Op.contains]: [userId],
         },
         isPrivate: false,
+        assignedTo: null,
         status: 'pending'
       },
       order: [['createdAt', 'DESC']],
@@ -146,8 +169,8 @@ export class JobService {
 
     return await job.update({
       assignedTo: vetId,
-      status: 'assigned'
-      // Keep isPrivate as true - only the assigned vet can see it
+      status: 'assigned',
+      isPrivate: true
     });
   }
 
@@ -163,46 +186,12 @@ export class JobService {
   }
 
   async getPublicAssignedJobs() {
-    return await Job.findAll({
-      where: { 
-        isPrivate: false,
-        status: 'assigned'
-      },
-      order: [['createdAt', 'DESC']],
-      include: [
-        {
-          model: Users,
-          as: 'user',
-          attributes: ['id', 'name', 'email']
-        },
-        {
-          model: Users,
-          as: 'assignedVet',
-          attributes: ['id', 'name', 'email', 'specialization']
-        }
-      ]
-    });
+    // Public assigned jobs are not shown; keep method for compatibility but return empty list
+    return [] as any;
   }
 
   async getPublicCompletedJobs() {
-    return await Job.findAll({
-      where: { 
-        isPrivate: false,
-        status: 'completed'
-      },
-      order: [['createdAt', 'DESC']],
-      include: [
-        {
-          model: Users,
-          as: 'user',
-          attributes: ['id', 'name', 'email']
-        },
-        {
-          model: Users,
-          as: 'assignedVet',
-          attributes: ['id', 'name', 'email', 'specialization']
-        }
-      ]
-    });
+    // Completed jobs are private to farmer and assigned vet
+    return [] as any;
   }
 } 

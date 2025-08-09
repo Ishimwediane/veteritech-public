@@ -83,3 +83,4 @@ private → assigned → completed
 3. Job remains public → Transparent to all users
 
 This implementation ensures that private jobs truly remain private and are only visible to the intended veterinarian, while public jobs maintain full transparency for the community.
+

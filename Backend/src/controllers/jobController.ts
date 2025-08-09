@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import { JobService } from '../services/jobService';
 import Users from '../models/user';
 
@@ -24,7 +25,7 @@ export const createJob = async (req: Request, res: Response) => {
     if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
       return res.status(403).json({ success: false, message: 'Only farmers or admins can post jobs' });
     }
-    const { title, description, location, contact, animal, isPrivate = false } = req.body;
+    const { title, description, location, contact, animal } = req.body;
     if (!title || !description || !location || !contact || !animal) {
       return res.status(400).json({ success: false, message: 'All fields are required' });
     }
@@ -36,13 +37,11 @@ export const createJob = async (req: Request, res: Response) => {
       contact,
       animal,
       postedBy: user.id,
-      isPrivate
+      isPrivate: false,
+      status: 'pending'
     };
 
-    // If job is private, set status to private
-    if (isPrivate) {
-      jobData.status = 'private';
-    }
+    // Pending jobs are always public and unassigned
 
     const job = await jobService.create(jobData);
     const jobWithUser = await jobService.getByIdWithUser(job.id);
@@ -91,8 +90,8 @@ export const updateJobStatus = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: 'Only farmers or admins can update job status' });
     }
     const jobId = Number(req.params.id);
-    const { status } = req.body;
-    if (!['pending', 'assigned', 'completed', 'private'].includes(status)) {
+    const { status } = req.body as { status: 'pending' | 'assigned' | 'completed' };
+    if (!['pending', 'assigned', 'completed'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
     const job = await jobService.getById(jobId);
@@ -102,7 +101,21 @@ export const updateJobStatus = async (req: Request, res: Response) => {
     if (job.postedBy !== user.id && user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'You can only update your own jobs' });
     }
-    await jobService.update(jobId, { status });
+    // Enforce rules: pending = unassigned and public; assigned/completed require an assignee and become private
+    if (status === 'assigned') {
+      if (!job.assignedTo) {
+        return res.status(400).json({ success: false, message: 'Assign a veterinarian before marking as assigned' });
+      }
+      await jobService.update(jobId, { status: 'assigned', isPrivate: true });
+    } else if (status === 'completed') {
+      if (!job.assignedTo) {
+        return res.status(400).json({ success: false, message: 'Only assigned jobs can be completed' });
+      }
+      await jobService.update(jobId, { status: 'completed', isPrivate: true });
+    } else {
+      // status === 'pending'
+      await jobService.update(jobId, { status: 'pending', assignedTo: null, isPrivate: false });
+    }
     const updatedJob = await jobService.getByIdWithUser(jobId);
     res.status(200).json({ success: true, job: formatJob(updatedJob) });
   } catch (err: any) {
@@ -279,6 +292,58 @@ export const getAssignedJobs = async (req: Request, res: Response) => {
 export const getCompletedJobs = async (req: Request, res: Response) => {
   try {
     const jobs = await jobService.getPublicCompletedJobs();
+    res.status(200).json({ success: true, jobs: jobs.map(formatJob) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const getJobById = async (req: Request, res: Response) => {
+  try {
+    const jobId = Number(req.params.id);
+    const job = await jobService.getByIdWithUser(jobId);
+    if (!job) {
+      return res.status(404).json({ success: false, message: 'Job not found' });
+    }
+
+    // Public view if job is unassigned pending and not private
+    const isPublicPending = job.status === 'pending' && !job.isPrivate && !job.assignedTo;
+    if (isPublicPending) {
+      return res.status(200).json({ success: true, job: formatJob(job) });
+    }
+
+    // For private/assigned/completed: allow only farmer, assigned vet, or admin
+    let requester: any = undefined;
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.split(' ')[1];
+    if (token) {
+      try {
+        requester = jwt.verify(token, process.env.JWT_SECRET as string);
+      } catch (_) {
+        // ignore decode errors; treated as unauthenticated below
+      }
+    }
+
+    if (!requester) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    const isOwner = requester.id === job.postedBy;
+    const isAssignedVet = requester.id === job.assignedTo;
+    const isAdmin = requester.role === 'admin';
+    if (!isOwner && !isAssignedVet && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+
+    return res.status(200).json({ success: true, job: formatJob(job) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const getAllJobsForAdmin = async (req: Request, res: Response) => {
+  try {
+    const jobs = await jobService.getAllJobsForAdmin();
     res.status(200).json({ success: true, jobs: jobs.map(formatJob) });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
