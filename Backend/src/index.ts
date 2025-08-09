@@ -31,6 +31,7 @@ import vetRatingRoute from './routes/vetRatingRoute';
 import cvRoute from './routes/cv.routes';
 import portfolioRoute from './routes/portfolioRoute';
 import './models/associations';
+import { migrateJobTable } from './utils/migrateJobTable';
 
 interface JwtPayload extends DefaultJwtPayload {
   id: number;
@@ -367,8 +368,13 @@ io.on('connection', (socket: Socket) => {
 
 // ✅ DATABASE CONNECTION AND SERVER START
 const PORT = process.env.PORT || 5000;
-sequelize.sync({ force: false }).then(() => {
-  server.listen(PORT, () =>
-    console.log(`✅ Server running on http://localhost:${PORT}`)
-  );
-}).catch(err => console.error('❌ DB Sync Error:', err));
+const shouldAlterJobs = process.env.RUN_JOB_ALTER === 'true';
+const syncPromise = shouldAlterJobs ? migrateJobTable() : sequelize.sync({ force: false });
+
+syncPromise
+  .then(() => {
+    server.listen(PORT, () =>
+      console.log(`✅ Server running on http://localhost:${PORT}`)
+    );
+  })
+  .catch(err => console.error('❌ DB Sync Error:', err));
