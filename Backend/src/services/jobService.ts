@@ -1,5 +1,6 @@
 import Job from '../models/job';
 import Users from '../models/user';
+import { Op } from 'sequelize';
 
 export class JobService {
   async create(data: any) {
@@ -29,7 +30,7 @@ export class JobService {
     return await Job.findAll({ 
       where: { 
         isPrivate: false,
-        assignedTo: null,
+        assignedTo: { [Op.is]: null },
         status: 'pending'
       },
       order: [['createdAt', 'DESC']] 
@@ -41,7 +42,7 @@ export class JobService {
     return await Job.findAll({
       where: { 
         isPrivate: false,
-        assignedTo: null,
+        assignedTo: { [Op.is]: null },
         status: 'pending'
       },
       order: [['createdAt', 'DESC']],
@@ -96,11 +97,9 @@ export class JobService {
   async getSavedJobsByUser(userId: number) {
     return await Job.findAll({
       where: {
-        savedBy: {
-          [require('sequelize').Op.contains]: [userId],
-        },
+        savedBy: { [Op.contains]: [userId] },
         isPrivate: false,
-        assignedTo: null,
+        assignedTo: { [Op.is]: null },
         status: 'pending'
       },
       order: [['createdAt', 'DESC']],
