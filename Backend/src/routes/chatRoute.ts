@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { col } from 'sequelize';
 import { authenticated } from '../middleware/authMiddleware';
 import ChatSession from '../models/ChatSession';
 import ChatMessage from '../models/ChatMessage';
@@ -35,15 +36,16 @@ router.get('/sessions/:sessionId/messages', authenticated, async (req: Request, 
     }
     const messages = await ChatMessage.findAll({
       where: { sessionId },
-      order: [['createdAt', 'ASC']],
+      order: [[col('ChatMessage.createdAt'), 'ASC']],
       include: [
-        { model: Users, as: 'sender', attributes: ['id', 'name', 'email'] },
-        { model: Users, as: 'receiver', attributes: ['id', 'name', 'email'] }
+        { model: Users, as: 'sender', attributes: ['id', 'name', 'email'], required: false },
+        { model: Users, as: 'receiver', attributes: ['id', 'name', 'email'], required: false }
       ]
     });
     res.json({ success: true, messages });
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('GET /chat/sessions/:sessionId/messages error:', err);
+    res.status(500).json({ success: false, message: 'Internal error fetching messages' });
   }
 });
 
