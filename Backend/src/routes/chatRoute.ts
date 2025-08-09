@@ -1,74 +1,78 @@
-import { Router, Request, Response } from 'express';
-import { col } from 'sequelize';
-import { authenticated } from '../middleware/authMiddleware';
-import ChatSession from '../models/ChatSession';
-import ChatMessage from '../models/ChatMessage';
-import Users from '../models/user';
+import { Router, type Request, type Response } from "express"
+import { literal } from "sequelize"
+import { authenticated } from "../middleware/authMiddleware"
+import ChatSession from "../models/ChatSession"
+import ChatMessage from "../models/ChatMessage"
+import Users from "../models/user"
 
-const router = Router();
+const router = Router()
 
 // Get all chat sessions for the authenticated user
-router.get('/sessions', authenticated, async (req: Request, res: Response) => {
-  const user = (req as any).user;
+router.get("/sessions", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
   try {
     const sessions = await ChatSession.findAll({
-      where: user.role === 'farmer' ? { farmerId: user.id } : { veterinarianId: user.id },
+      where: user.role === "farmer" ? { farmerId: user.id } : { veterinarianId: user.id },
       include: [
-        { model: Users, as: 'farmer', attributes: ['id', 'name', 'email'] },
-        { model: Users, as: 'veterinarian', attributes: ['id', 'name', 'email'] }
-      ]
-    });
-    res.json({ success: true, sessions });
+        { model: Users, as: "farmer", attributes: ["id", "name", "email"] },
+        { model: Users, as: "veterinarian", attributes: ["id", "name", "email"] },
+      ],
+    })
+    res.json({ success: true, sessions })
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: err.message })
   }
-});
+})
 
 // Get all messages in a session
-router.get('/sessions/:sessionId/messages', authenticated, async (req: Request, res: Response) => {
-  const user = (req as any).user;
-  const sessionId = Number(req.params.sessionId);
+router.get("/sessions/:sessionId/messages", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const sessionId = Number(req.params.sessionId)
+  if (!Number.isInteger(sessionId) || sessionId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid session id" })
+  }
   try {
-    const session = await ChatSession.findByPk(sessionId);
-    if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
+    const session = await ChatSession.findByPk(sessionId)
+    if (!session) return res.status(404).json({ success: false, message: "Session not found" })
     if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
-      return res.status(403).json({ success: false, message: 'Not authorized' });
+      return res.status(403).json({ success: false, message: "Not authorized" })
     }
     const messages = await ChatMessage.findAll({
       where: { sessionId },
-      order: [[col('ChatMessage.createdAt'), 'ASC']],
+      // Use literal to avoid alias ambiguity across dialects
+      order: [[literal('"ChatMessage"."createdAt"'), "ASC"]], // Corrected table name to ChatMessage
       include: [
-        { model: Users, as: 'sender', attributes: ['id', 'name', 'email'], required: false },
-        { model: Users, as: 'receiver', attributes: ['id', 'name', 'email'], required: false }
-      ]
-    });
-    res.json({ success: true, messages });
+        { model: Users, as: "sender", attributes: ["id", "name", "email"], required: false },
+        { model: Users, as: "receiver", attributes: ["id", "name", "email"], required: false },
+      ],
+    })
+    res.json({ success: true, messages })
   } catch (err: any) {
-    console.error('GET /chat/sessions/:sessionId/messages error:', err);
-    res.status(500).json({ success: false, message: 'Internal error fetching messages' });
+    console.error("GET /chat/sessions/:sessionId/messages error:", err)
+    res.status(500).json({ success: false, message: "Internal error fetching messages" })
   }
-});
+})
 
 // Mark all messages as read in a session
-router.post('/sessions/:sessionId/markRead', authenticated, async (req: Request, res: Response) => {
-  const user = (req as any).user;
-  const sessionId = Number(req.params.sessionId);
+router.post("/sessions/:sessionId/markRead", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const sessionId = Number(req.params.sessionId)
   try {
-    const session = await ChatSession.findByPk(sessionId);
-    if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
+    const session = await ChatSession.findByPk(sessionId)
+    if (!session) return res.status(404).json({ success: false, message: "Session not found" })
     if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
-      return res.status(403).json({ success: false, message: 'Not authorized' });
+      return res.status(403).json({ success: false, message: "Not authorized" })
     }
-    await ChatMessage.update({ read: true }, { where: { sessionId, receiverId: user.id } });
+    await ChatMessage.update({ read: true }, { where: { sessionId, receiverId: user.id } })
     if (user.id === session.farmerId) {
-      await session.update({ farmerUnreadCount: 0 });
+      await session.update({ farmerUnreadCount: 0 })
     } else if (user.id === session.veterinarianId) {
-      await session.update({ veterinarianUnreadCount: 0 });
+      await session.update({ veterinarianUnreadCount: 0 })
     }
-    res.json({ success: true });
+    res.json({ success: true })
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: err.message })
   }
-});
+})
 
-export default router; 
+export default router
