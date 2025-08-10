@@ -16,6 +16,8 @@ import { isAdmin } from '../middleware/isAdmin';
 import Users from '../models/user';
 import { sendVerificationEmail, sendResetPasswordEmail, sendEmail, sendAccountEmail } from '../utils/mailer';
 import { uploadToCloudinary } from '../utils/uploadToCloudinary';
+import VetRating from '../models/VetRating';
+import { Op } from 'sequelize';
 
 const userService = new UserService();
 
@@ -100,27 +102,42 @@ export const updateUser = asyncHandler(async (
 });
 
 export const deleteUser = asyncHandler(async (
-  req: AuthenticatedRequest & DeleteUserInput, 
+  req: AuthenticatedRequest & DeleteUserInput,
   res: Response<ApiResponse>,
   next: NextFunction
 ) => {
   const { id } = req.params;
-  
+
   const user = await userService.findById(id);
   if (!user) {
     throw new NotFoundError('User');
   }
-  
+
+  // Delete related vet ratings
+  await VetRating.destroy({ where: { veterinarianId: id } });
+
+  // Delete reports where they are reporter or reported user
+  await UserReport.destroy({
+    where: {
+      [Op.or]: [
+        { reporterId: id },
+        { reportedUserId: id }
+      ]
+    }
+  });
+
+  // Finally delete the user
   const deleted = await userService.delete(id);
   if (!deleted) {
     throw new Error('Failed to delete user');
   }
-  
+
   res.json({
     success: true,
-    message: 'User deleted successfully'
+    message: 'User and all related data deleted successfully'
   });
 });
+
 
 export const getProfile = asyncHandler(async (
   req: AuthenticatedRequest,

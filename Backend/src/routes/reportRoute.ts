@@ -14,4 +14,4 @@ router.get('/myreports', authenticated, getMyReports);
 router.get('/reports/job/:jobId', authenticated, getReportsByJob);
 router.get('/myjobreports', authenticated, getMyJobReports);
 
-export default router; 
+export default router;
