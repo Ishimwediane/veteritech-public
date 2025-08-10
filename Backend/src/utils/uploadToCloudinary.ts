@@ -8,6 +8,8 @@ export const uploadToCloudinary = async (fileBuffer: Buffer, folder = 'uploads')
         resource_type: 'auto', // automatically detects pdf, doc, image, etc.
         access_mode: 'public', // makes file publicly accessible
         type: 'upload',        // upload type
+        flags: 'attachment',   // forces download instead of display
+        format: 'auto',        // preserve original format
       },
       (error, result) => {
         if (error) return reject(error);

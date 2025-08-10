@@ -241,6 +241,35 @@ router.get("/debug/:messageId", authenticated, async (req: Request, res: Respons
   }
 })
 
+// Cloudinary direct download endpoint
+router.get("/download/:messageId/cloudinary", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const fileInfo = await getFileDownloadInfo(messageId, user.id)
+    
+    if (!fileInfo) {
+      return res.status(404).json({ success: false, message: "File not found or access denied" })
+    }
+
+    // Redirect to Cloudinary download URL
+    res.redirect(fileInfo.url)
+
+  } catch (err: any) {
+    console.error("GET /chat/download/:messageId/cloudinary error:", err)
+    res.status(500).json({ 
+      success: false, 
+      message: "Internal error downloading file",
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+    })
+  }
+})
+
 // Simple test endpoint to check if message exists (no auth required for debugging)
 router.get("/test/:messageId", async (req: Request, res: Response) => {
   const messageId = Number(req.params.messageId)

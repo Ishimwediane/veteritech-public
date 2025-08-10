@@ -27,6 +27,22 @@ export const generateSignedUrl = (publicId: string, resourceType: string = 'auto
   }
 };
 
+export const generateDownloadUrl = (publicId: string, fileName: string, resourceType: string = 'auto') => {
+  try {
+    // Generate a URL that forces download with original filename
+    return cloudinary.url(publicId, {
+      type: 'upload',
+      resource_type: resourceType,
+      flags: 'attachment',
+      format: 'auto',
+      filename: fileName
+    });
+  } catch (error) {
+    console.error('Error generating download URL:', error);
+    return null;
+  }
+};
+
 export const extractPublicIdFromUrl = (url: string): string | null => {
   try {
     // Extract public ID from Cloudinary URL

@@ -1,6 +1,6 @@
 import ChatMessage from '../models/ChatMessage';
 import ChatSession from '../models/ChatSession';
-import { generateSignedUrl, extractPublicIdFromUrl, getSecureUrl } from './cloudinaryUtils';
+import { generateSignedUrl, generateDownloadUrl, extractPublicIdFromUrl, getSecureUrl } from './cloudinaryUtils';
 
 export interface FileDownloadInfo {
   url: string;
@@ -70,12 +70,12 @@ export const getFileDownloadInfo = async (
       }
     };
 
-    // Generate signed URL for secure access
+    // Generate download URL for direct download
     const publicId = extractPublicIdFromUrl(message.file);
-    const secureUrl = publicId ? generateSignedUrl(publicId) : getSecureUrl(message.file);
+    const downloadUrl = publicId ? generateDownloadUrl(publicId, message.fileName || 'download') : getSecureUrl(message.file);
 
     return {
-      url: secureUrl || message.file,
+      url: downloadUrl || message.file,
       fileName: message.fileName || 'download',
       fileSize: message.fileSize,
       contentType: getContentType(message.fileName || '')

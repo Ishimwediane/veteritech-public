@@ -43,6 +43,13 @@ Fetches the file from Cloudinary and serves it directly through the server.
 
 **Response:** File content with proper headers
 
+### 5. Cloudinary Direct Download
+**GET** `/chat/download/:messageId/cloudinary`
+
+Redirects to Cloudinary with download flags for direct device download.
+
+**Response:** Redirects to Cloudinary download URL
+
 ## Usage Examples
 
 ### Frontend Implementation
@@ -70,7 +77,10 @@ const downloadFile = async (messageId) => {
   // Option 3: Proxy download (recommended for Cloudinary files)
   window.open(`/chat/download/${messageId}/proxy`, '_blank');
   
-  // Option 4: Programmatic download
+  // Option 4: Cloudinary direct download (best for device download)
+  window.open(`/chat/download/${messageId}/cloudinary`, '_blank');
+  
+  // Option 5: Programmatic download
   const fileInfo = await getFileInfo(messageId);
   const link = document.createElement('a');
   link.href = fileInfo.url;
