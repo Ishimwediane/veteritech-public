@@ -1,11 +1,7 @@
 'use client';
 
 import { useState, useEffect, FormEvent } from 'react';
-<<<<<<< HEAD
 import { X, Loader2, Pencil, Trash2, CheckCircle2, Star } from 'lucide-react';
-=======
-import { X, Loader2, Pencil, Trash2, CheckCircle2 } from 'lucide-react';
->>>>>>> dash
 import toast from 'react-hot-toast';
 import axios from 'axios';
 
@@ -29,7 +25,6 @@ interface Livestock {
   animalType: string;
 }
 
-<<<<<<< HEAD
 interface Rating {
   id: number;
   userId: number;
@@ -69,8 +64,6 @@ const StarRating = ({ rating, setRating }: { rating: number; setRating: (val: nu
   </div>
 );
 
-=======
->>>>>>> dash
 export default function HireVetPage() {
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -84,21 +77,14 @@ export default function HireVetPage() {
   const [confirmMessage, setConfirmMessage] = useState('');
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
 
-<<<<<<< HEAD
   // Complete confirmation and rating modal states
-=======
->>>>>>> dash
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const [completeJobId, setCompleteJobId] = useState<number | null>(null);
   const [submittingRating, setSubmittingRating] = useState(false);
 
   const [livestockList, setLivestockList] = useState<Livestock[]>([]);
 
-<<<<<<< HEAD
   // Toast helper
-=======
-  // ✅ Toast helper
->>>>>>> dash
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     type === 'success' ? toast.success(message) : toast.error(message);
   };
@@ -111,11 +97,7 @@ export default function HireVetPage() {
       const res = await axios.get(API_URL);
       setLivestockList(res.data.livestock || []);
     } catch (err) {
-<<<<<<< HEAD
       showToast('Failed to fetch livestock.', 'error');
-=======
-      showToast('Failed to fetch livestock.', 'error'); // ✅ fixed here
->>>>>>> dash
     } finally {
       setLoading(false);
     }
@@ -191,7 +173,6 @@ export default function HireVetPage() {
     setCompleteConfirmOpen(true);
   };
 
-<<<<<<< HEAD
   // Confirm mark job as complete and optionally submit rating
   const confirmMarkCompleteWithRating = async (
     job: Job | null,
@@ -199,10 +180,6 @@ export default function HireVetPage() {
     comment: string
   ) => {
     if (!job) return false;
-=======
-  const confirmMarkComplete = async () => {
-    if (completeJobId === null) return;
->>>>>>> dash
 
     // Submit rating if vet assigned and rating given
     if (job.vet && rating && rating > 0) {
@@ -237,28 +214,16 @@ export default function HireVetPage() {
 
       if (!res.ok) {
         showToast('Failed to mark as complete.', 'error');
-<<<<<<< HEAD
         return false;
       }
 
       setJobs(jobs.map(j => (j.id === job.id ? { ...j, status: 'completed' } : j)));
-=======
-        return;
-      }
-
-      setJobs(jobs.map(job => (job.id === completeJobId ? { ...job, status: 'completed' } : job)));
->>>>>>> dash
       showToast('Job marked as completed.');
       setCompleteJobId(null);
       return true;
     } catch (err) {
-<<<<<<< HEAD
       showToast('Network error while marking job as complete.', 'error');
       return false;
-=======
-      console.error(err);
-      showToast('Network error while marking job as complete.', 'error');
->>>>>>> dash
     }
   };
 
@@ -336,11 +301,7 @@ export default function HireVetPage() {
   };
 
   return (
-<<<<<<< HEAD
     <main className="p-6 md:p-12 bg-gray-50 text-[#2d2f16] space-y-16 relative z-0">
-=======
-<main className="p-6 md:p-12 bg-gray-50 text-[#2d2f16] space-y-16 relative z-0">
->>>>>>> dash
 
       {/* Hero */}
       <section className="bg-white rounded-xl shadow-md p-8 text-center">
@@ -391,7 +352,6 @@ export default function HireVetPage() {
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
             {jobs.map(job => (
-<<<<<<< HEAD
               <div
                 key={job.id}
                 className="relative bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-md border border-gray-100 
@@ -427,28 +387,6 @@ export default function HireVetPage() {
                       <p className="text-sm text-amber-600">Specialization: {job.vet.specialisation}</p>
                       <p className="text-sm text-amber-600">Location: {job.vet.location}</p>
                     </div>
-=======
-              <div key={job.id} className="bg-white rounded-lg shadow-md p-4 space-y-2">
-                <div className="flex justify-between items-center">
-                  <h3 className="text-xl font-semibold">{job.title}</h3>
-                  <span className="text-sm text-green-700 capitalize">{job.status}</span>
-                </div>
-                <p className="text-sm">{job.description}</p>
-                <p className="text-sm">📍 {job.location}</p>
-                <p className="text-sm">🐄 {job.animal}</p>
-                <p className="text-sm">📞 {job.contact}</p>
-                <div className="flex gap-3 pt-2">
-                  <button className="text-blue-600 hover:text-blue-800" onClick={() => { setEditingJob(job); setEditOpen(true); }}>
-                    <Pencil size={18} />
-                  </button>
-                  <button className="text-red-600 hover:text-red-800" onClick={() => handleDelete(job.id)}>
-                    <Trash2 size={18} />
-                  </button>
-                  {job.status !== 'completed' && (
-                    <button className="text-green-700 hover:text-green-900" onClick={() => handleMarkCompleteConfirm(job.id)}>
-                      <CheckCircle2 size={18} />
-                    </button>
->>>>>>> dash
                   )}
 
                   {/* Action Buttons */}
@@ -481,7 +419,6 @@ export default function HireVetPage() {
         )}
       </section>
 
-<<<<<<< HEAD
       {/* Confirmation Modal */}
       {confirmOpen && (
         <ConfirmationModal
@@ -502,9 +439,6 @@ export default function HireVetPage() {
       )}
 
       {/* Existing Modals for Post/Edit Jobs */}
-=======
-      {/* Modals */}
->>>>>>> dash
       {open && (
         <Modal
           title="Post a Vet Job"
@@ -513,11 +447,7 @@ export default function HireVetPage() {
           loading={loading}
           error={error}
           defaultValues={editingJob}
-<<<<<<< HEAD
           livestock={livestockList.map(item => item.animalType)}
-=======
-          livestock={livestockList.map(item => item.animalType)} // ✅ fixed
->>>>>>> dash
         />
       )}
 
@@ -529,24 +459,13 @@ export default function HireVetPage() {
           loading={loading}
           error={error}
           defaultValues={editingJob}
-<<<<<<< HEAD
           livestock={livestockList.map(item => item.animalType)}
         />
       )}
-=======
-          livestock={livestockList.map(item => item.animalType)} // ✅ fixed
-        />
-      )}
-
-      {/* Confirmation Modals */}
-      {confirmOpen && <ConfirmationModal message={confirmMessage} onConfirm={() => confirmAction && confirmAction()} onCancel={() => setConfirmOpen(false)} />}
-      {completeConfirmOpen && <ConfirmationModal message="Are you sure you want to mark this job as completed?" onConfirm={confirmMarkComplete} onCancel={() => setCompleteConfirmOpen(false)} />}
->>>>>>> dash
     </main>
   );
 }
 
-<<<<<<< HEAD
 // ConfirmationModal component for generic confirmations
 function ConfirmationModal({
   message,
@@ -557,48 +476,12 @@ function ConfirmationModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-=======
-/* ✅ Modal & ConfirmationModal remain unchanged */
-function Modal({ title, onClose, onSubmit, loading, error, defaultValues, livestock = [] }: any) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-xl shadow-lg p-6 md:p-8 z-10">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
-          <X size={20} />
-        </button>
-        <h3 className="text-2xl font-bold mb-4">{title}</h3>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <input name="title" required defaultValue={defaultValues?.title || ''} placeholder="Job Title" className="w-full px-4 py-2 border rounded-md text-black" />
-          <textarea name="description" required defaultValue={defaultValues?.description || ''} placeholder="Describe the issue" className="w-full h-28 px-4 py-2 border rounded-md resize-none text-black" />
-          <div className="flex gap-4">
-            <input name="location" required defaultValue={defaultValues?.location || ''} placeholder="Location" className="w-53 px-4 py-2 border rounded-md text-black" />
-            <select name="animal" required defaultValue={defaultValues?.animal || ''} className="w-53 px-4 py-2 border rounded-md text-black bg-white">
-              <option value="" disabled>Select Animal</option>
-              {livestock.map((animal: string, i: number) => <option key={i} value={animal}>{animal}</option>)}
-            </select>
-          </div>
-          <input name="contact" required type="tel" defaultValue={defaultValues?.contact || ''} placeholder="Contact Number" className="w-full px-4 py-2 border rounded-md text-black" />
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <div className="flex justify-end gap-4">
-            <button type="button" onClick={onClose} className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-100" disabled={loading}>Cancel</button>
-            <button type="submit" disabled={loading} className="px-6 py-2 bg-green-800 text-white rounded-md hover:bg-green-700 flex items-center gap-2">{loading && <Loader2 size={16} className="animate-spin" />}Save</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-function ConfirmationModal({ message, onConfirm, onCancel }: any) {
->>>>>>> dash
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
       <div className="relative w-full max-w-sm bg-white rounded-xl shadow-lg p-6 md:p-8 z-10">
         <p className="mb-6 text-gray-900 font-semibold text-lg">{message}</p>
         <div className="flex justify-end gap-4">
-<<<<<<< HEAD
           <button
             onClick={onCancel}
             className="px-5 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
@@ -800,10 +683,6 @@ function CompleteAndRateModal({
             {(loading || submitting) && <Loader2 size={16} className="animate-spin" />}
             Confirm
           </button>
-=======
-          <button onClick={onCancel} className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-100">Cancel</button>
-          <button onClick={onConfirm} className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Confirm</button>
->>>>>>> dash
         </div>
       </div>
     </div>
