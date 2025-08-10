@@ -316,6 +316,44 @@ router.get("/test/:messageId", async (req: Request, res: Response) => {
   }
 })
 
+// Clear all messages in a chat session
+router.delete("/sessions/:sessionId/clear", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const sessionId = Number(req.params.sessionId)
+  
+  if (!Number.isInteger(sessionId) || sessionId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid session id" })
+  }
+
+  try {
+    const session = await ChatSession.findByPk(sessionId)
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Session not found" })
+    }
+
+    // Check if user has access to this chat session
+    if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
+      return res.status(403).json({ success: false, message: "Not authorized to clear this chat" })
+    }
+
+    // Delete all messages in the session
+    await ChatMessage.destroy({
+      where: { sessionId }
+    })
+
+    // Reset unread counts
+    await session.update({
+      farmerUnreadCount: 0,
+      veterinarianUnreadCount: 0
+    })
+
+    res.json({ success: true, message: "Chat cleared successfully" })
+  } catch (err: any) {
+    console.error("DELETE /chat/sessions/:sessionId/clear error:", err)
+    res.status(500).json({ success: false, message: "Internal error clearing chat" })
+  }
+})
+
 // Mark all messages as read in a session
 router.post("/sessions/:sessionId/markRead", authenticated, async (req: Request, res: Response) => {
   const user = (req as any).user
@@ -335,6 +373,104 @@ router.post("/sessions/:sessionId/markRead", authenticated, async (req: Request,
     res.json({ success: true })
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message })
+  }
+})
+
+// Edit a specific message
+router.put("/messages/:messageId", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  const { content } = req.body
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  if (!content || typeof content !== 'string' || content.trim().length === 0) {
+    return res.status(400).json({ success: false, message: "Content is required" })
+  }
+
+  try {
+    const message = await ChatMessage.findByPk(messageId, {
+      include: [
+        { model: ChatSession, as: "session", required: true }
+      ]
+    })
+
+    if (!message) {
+      return res.status(404).json({ success: false, message: "Message not found" })
+    }
+
+    // Check if user is the sender of the message
+    if (message.senderId !== user.id) {
+      return res.status(403).json({ success: false, message: "You can only edit your own messages" })
+    }
+
+    // Check if user has access to this chat session
+    const session = message.session
+    if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
+      return res.status(403).json({ success: false, message: "Not authorized to edit this message" })
+    }
+
+    // Update the message
+    await message.update({
+      content: content.trim(),
+      updatedAt: new Date()
+    })
+
+    res.json({
+      success: true,
+      message: {
+        id: message.id,
+        content: message.content,
+        updatedAt: message.updatedAt,
+        isEdited: true
+      }
+    })
+  } catch (err: any) {
+    console.error("PUT /chat/messages/:messageId error:", err)
+    res.status(500).json({ success: false, message: "Internal error editing message" })
+  }
+})
+
+// Delete a specific message
+router.delete("/messages/:messageId", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const message = await ChatMessage.findByPk(messageId, {
+      include: [
+        { model: ChatSession, as: "session", required: true }
+      ]
+    })
+
+    if (!message) {
+      return res.status(404).json({ success: false, message: "Message not found" })
+    }
+
+    // Check if user is the sender of the message
+    if (message.senderId !== user.id) {
+      return res.status(403).json({ success: false, message: "You can only delete your own messages" })
+    }
+
+    // Check if user has access to this chat session
+    const session = message.session
+    if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
+      return res.status(403).json({ success: false, message: "Not authorized to delete this message" })
+    }
+
+    // Delete the message
+    await message.destroy()
+
+    res.json({ success: true, message: "Message deleted successfully" })
+  } catch (err: any) {
+    console.error("DELETE /chat/messages/:messageId error:", err)
+    res.status(500).json({ success: false, message: "Internal error deleting message" })
   }
 })
 

@@ -350,6 +350,109 @@ io.on('connection', (socket: Socket) => {
     }
   });
 
+  // Edit message
+  socket.on('editMessage', async ({ messageId, content }: { messageId: number; content: string }) => {
+    try {
+      const message = await ChatMessage.findByPk(messageId);
+      if (!message) {
+        socket.emit('editError', { message: 'Message not found' });
+        return;
+      }
+
+      // Check if user is the sender
+      if (message.senderId !== user.id) {
+        socket.emit('editError', { message: 'You can only edit your own messages' });
+        return;
+      }
+
+      // Update message
+      await message.update({
+        content: content.trim(),
+        updatedAt: new Date()
+      });
+
+      // Emit to room
+      io.to(`chat-${message.sessionId}`).emit('messageEdited', {
+        id: message.id,
+        content: message.content,
+        updatedAt: message.updatedAt,
+        isEdited: true
+      });
+    } catch (error) {
+      socket.emit('editError', { 
+        message: error instanceof Error ? error.message : 'Edit failed' 
+      });
+    }
+  });
+
+  // Delete message
+  socket.on('deleteMessage', async ({ messageId }: { messageId: number }) => {
+    try {
+      const message = await ChatMessage.findByPk(messageId);
+      if (!message) {
+        socket.emit('deleteError', { message: 'Message not found' });
+        return;
+      }
+
+      // Check if user is the sender
+      if (message.senderId !== user.id) {
+        socket.emit('deleteError', { message: 'You can only delete your own messages' });
+        return;
+      }
+
+      const sessionId = message.sessionId;
+      
+      // Delete message
+      await message.destroy();
+
+      // Emit to room
+      io.to(`chat-${sessionId}`).emit('messageDeleted', {
+        id: messageId
+      });
+    } catch (error) {
+      socket.emit('deleteError', { 
+        message: error instanceof Error ? error.message : 'Delete failed' 
+      });
+    }
+  });
+
+  // Clear chat session
+  socket.on('clearChat', async ({ sessionId }: { sessionId: number }) => {
+    try {
+      const session = await ChatSession.findByPk(sessionId);
+      if (!session) {
+        socket.emit('clearError', { message: 'Session not found' });
+        return;
+      }
+
+      // Check if user has access to this session
+      if (user.id !== session.farmerId && user.id !== session.veterinarianId) {
+        socket.emit('clearError', { message: 'Not authorized to clear this chat' });
+        return;
+      }
+
+      // Delete all messages in the session
+      await ChatMessage.destroy({
+        where: { sessionId }
+      });
+
+      // Reset unread counts
+      await session.update({
+        farmerUnreadCount: 0,
+        veterinarianUnreadCount: 0
+      });
+
+      // Emit to room
+      io.to(`chat-${sessionId}`).emit('chatCleared', {
+        sessionId
+      });
+    } catch (error) {
+      socket.emit('clearError', { 
+        message: error instanceof Error ? error.message : 'Clear failed' 
+      });
+    }
+  });
+
   // Handle disconnect (update last seen and online status)
   socket.on('disconnect', async () => {
     // Find all sessions for this user

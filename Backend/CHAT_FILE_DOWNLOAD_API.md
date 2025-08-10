@@ -1,10 +1,82 @@
-# Chat File Download API
+# Chat API Documentation
 
-This document describes the new file download endpoints for the chat system.
+This document describes the chat system endpoints including file downloads, message management, and chat session operations.
 
 ## Endpoints
 
-### 1. Get File Information
+### Chat Session Management
+
+#### Get All Chat Sessions
+**GET** `/chat/sessions`
+
+Returns all chat sessions for the authenticated user.
+
+#### Get Messages in Session
+**GET** `/chat/sessions/:sessionId/messages`
+
+Returns all messages in a specific chat session.
+
+#### Mark Messages as Read
+**POST** `/chat/sessions/:sessionId/markRead`
+
+Marks all messages in a session as read.
+
+#### Clear Chat Session
+**DELETE** `/chat/sessions/:sessionId/clear`
+
+Deletes all messages in a chat session.
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Chat cleared successfully"
+}
+```
+
+### Message Management
+
+#### Edit Message
+**PUT** `/chat/messages/:messageId`
+
+Edits a specific message.
+
+**Request Body:**
+```json
+{
+  "content": "Updated message content"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": {
+    "id": 123,
+    "content": "Updated message content",
+    "updatedAt": "2024-01-15T10:30:00.000Z",
+    "isEdited": true
+  }
+}
+```
+
+#### Delete Message
+**DELETE** `/chat/messages/:messageId`
+
+Deletes a specific message.
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Message deleted successfully"
+}
+```
+
+### File Download Endpoints
+
+#### 1. Get File Information
 **GET** `/chat/download/:messageId`
 
 Returns file information without triggering a download.
@@ -50,6 +122,61 @@ Redirects to Cloudinary with download flags for direct device download.
 
 **Response:** Redirects to Cloudinary download URL
 
+## Socket.IO Events
+
+### Real-time Message Events
+
+#### Edit Message
+```javascript
+// Emit edit message event
+socket.emit('editMessage', { messageId: 123, content: 'Updated content' });
+
+// Listen for edit success
+socket.on('messageEdited', (data) => {
+  console.log('Message edited:', data);
+  // Update UI with edited message
+});
+
+// Listen for edit errors
+socket.on('editError', (error) => {
+  console.error('Edit failed:', error.message);
+});
+```
+
+#### Delete Message
+```javascript
+// Emit delete message event
+socket.emit('deleteMessage', { messageId: 123 });
+
+// Listen for delete success
+socket.on('messageDeleted', (data) => {
+  console.log('Message deleted:', data);
+  // Remove message from UI
+});
+
+// Listen for delete errors
+socket.on('deleteError', (error) => {
+  console.error('Delete failed:', error.message);
+});
+```
+
+#### Clear Chat
+```javascript
+// Emit clear chat event
+socket.emit('clearChat', { sessionId: 456 });
+
+// Listen for clear success
+socket.on('chatCleared', (data) => {
+  console.log('Chat cleared:', data);
+  // Clear all messages from UI
+});
+
+// Listen for clear errors
+socket.on('clearError', (error) => {
+  console.error('Clear failed:', error.message);
+});
+```
+
 ## Usage Examples
 
 ### Frontend Implementation
@@ -89,8 +216,9 @@ const downloadFile = async (messageId) => {
 };
 ```
 
-### React Component Example
+### React Component Examples
 
+#### File Message Component
 ```jsx
 import React from 'react';
 
@@ -132,6 +260,90 @@ const FileMessage = ({ message }) => {
     </div>
   );
 };
+```
+
+#### Chat Message Component with Edit/Delete
+```jsx
+import React, { useState } from 'react';
+
+const ChatMessage = ({ message, currentUserId, socket }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(message.content);
+  const isOwnMessage = message.senderId === currentUserId;
+
+  const handleEdit = () => {
+    if (isEditing) {
+      // Save edit
+      socket.emit('editMessage', { messageId: message.id, content: editContent });
+      setIsEditing(false);
+    } else {
+      // Start editing
+      setIsEditing(true);
+      setEditContent(message.content);
+    }
+  };
+
+  const handleDelete = () => {
+    if (window.confirm('Are you sure you want to delete this message?')) {
+      socket.emit('deleteMessage', { messageId: message.id });
+    }
+  };
+
+  const handleClearChat = () => {
+    if (window.confirm('Are you sure you want to clear all messages in this chat?')) {
+      socket.emit('clearChat', { sessionId: message.sessionId });
+    }
+  };
+
+  return (
+    <div className={`message ${isOwnMessage ? 'own-message' : 'other-message'}`}>
+      {isEditing ? (
+        <div className="edit-form">
+          <input
+            type="text"
+            value={editContent}
+            onChange={(e) => setEditContent(e.target.value)}
+            onKeyPress={(e) => e.key === 'Enter' && handleEdit()}
+          />
+          <button onClick={handleEdit}>Save</button>
+          <button onClick={() => setIsEditing(false)}>Cancel</button>
+        </div>
+      ) : (
+        <>
+          <div className="message-content">
+            {message.content}
+            {message.isEdited && <span className="edited-indicator">(edited)</span>}
+          </div>
+          {isOwnMessage && (
+            <div className="message-actions">
+              <button onClick={handleEdit}>Edit</button>
+              <button onClick={handleDelete}>Delete</button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+// Chat header with clear button
+const ChatHeader = ({ sessionId, socket }) => {
+  const handleClearChat = () => {
+    if (window.confirm('Are you sure you want to clear all messages in this chat?')) {
+      socket.emit('clearChat', { sessionId });
+    }
+  };
+
+  return (
+    <div className="chat-header">
+      <h3>Chat</h3>
+      <button onClick={handleClearChat} className="clear-chat-btn">
+        Clear Chat
+      </button>
+    </div>
+  );
+};
+```
 
 const formatFileSize = (bytes) => {
   if (bytes === 0) return '0 Bytes';
