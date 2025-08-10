@@ -129,10 +129,12 @@ export const assignVetToJob = async (req: Request, res: Response) => {
     if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
       return res.status(403).json({ success: false, message: 'Only farmers or admins can assign vets to jobs' });
     }
-    
+
     const jobId = Number(req.params.id);
-    const { vetId } = req.body;
-    
+
+    // Accept vetId from JSON body, query param, or urlencoded form data
+    const vetId = req.body.vetId || req.query.vetId;
+
     if (!vetId) {
       return res.status(400).json({ success: false, message: 'Vet ID is required' });
     }
@@ -141,7 +143,7 @@ export const assignVetToJob = async (req: Request, res: Response) => {
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
-    
+
     if (job.postedBy !== user.id && user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'You can only assign vets to your own jobs' });
     }
@@ -153,6 +155,7 @@ export const assignVetToJob = async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
 
 export const getAvailableVets = async (req: Request, res: Response) => {
   try {
