@@ -137,7 +137,7 @@ export default function VeterinariansPage() {
     []
   );
 
-  const [uploadingVetId, setUploadingVetId] = useState<string | null>(null);
+  const [uploadingVetId, setUploadingVetId] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
@@ -279,7 +279,7 @@ export default function VeterinariansPage() {
       const result = await response.json();
       setVeterinarians((prevVets) =>
         prevVets.map((vet) =>
-                     vet.id === parseInt(user.id)
+          vet.id === userId
             ? { ...vet, profilePictureUrl: result.data.newUrl }
             : vet
         )
@@ -378,10 +378,17 @@ export default function VeterinariansPage() {
           animate="visible"
         >
           {filteredVeterinarians.map((vet) => {
-                         const isCurrentUser =
-               isAuthenticated &&
-               user?.role === "veterinarian" &&
-                               parseInt(user.id) === vet.id;
+            let isCurrentUser = false;
+            if (
+              isAuthenticated &&
+              user?.role === "veterinarian" &&
+              user?.id != null
+            ) {
+              const currentUserId = parseInt(String(user.id), 10);
+              if (!isNaN(currentUserId) && currentUserId === vet.id) {
+                isCurrentUser = true;
+              }
+            }
 
             return (
               <motion.div
@@ -404,7 +411,7 @@ export default function VeterinariansPage() {
                           <User className="w-10 h-10 text-gray-400" />
                         )}
                       </div>
-                                             {uploadingVetId === vet.id.toString() && (
+                      {uploadingVetId === vet.id && (
                         <div className="absolute inset-0 bg-white bg-opacity-70 flex items-center justify-center rounded-full">
                           <Loader2 className="w-8 h-8 text-green-600 animate-spin" />
                         </div>
