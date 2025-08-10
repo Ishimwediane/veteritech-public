@@ -143,6 +143,50 @@ router.get("/download/:messageId/enhanced", authenticated, async (req: Request, 
   }
 })
 
+// Proxy download endpoint that fetches file from Cloudinary and serves it
+router.get("/download/:messageId/proxy", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const fileInfo = await getFileDownloadInfo(messageId, user.id)
+    
+    if (!fileInfo) {
+      return res.status(404).json({ success: false, message: "File not found or access denied" })
+    }
+
+    // Fetch the file from Cloudinary
+    const response = await fetch(fileInfo.url)
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch file from Cloudinary: ${response.status}`)
+    }
+
+    // Get the file buffer
+    const buffer = await response.arrayBuffer()
+    
+    // Set headers for file download
+    res.setHeader('Content-Disposition', `attachment; filename="${fileInfo.fileName}"`)
+    res.setHeader('Content-Type', fileInfo.contentType)
+    res.setHeader('Content-Length', buffer.byteLength.toString())
+    
+    // Send the file
+    res.send(Buffer.from(buffer))
+
+  } catch (err: any) {
+    console.error("GET /chat/download/:messageId/proxy error:", err)
+    res.status(500).json({ 
+      success: false, 
+      message: "Internal error downloading file",
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+    })
+  }
+})
+
 // Debug endpoint to check message and session data
 router.get("/debug/:messageId", authenticated, async (req: Request, res: Response) => {
   const user = (req as any).user

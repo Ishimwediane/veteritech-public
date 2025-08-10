@@ -36,6 +36,13 @@ Redirects to the file URL with proper download headers set.
 
 **Response:** Redirects to the file URL with Content-Disposition header
 
+### 4. Proxy Download
+**GET** `/chat/download/:messageId/proxy`
+
+Fetches the file from Cloudinary and serves it directly through the server.
+
+**Response:** File content with proper headers
+
 ## Usage Examples
 
 ### Frontend Implementation
@@ -60,7 +67,10 @@ const downloadFile = async (messageId) => {
   // Option 2: Enhanced download
   window.open(`/chat/download/${messageId}/enhanced`, '_blank');
   
-  // Option 3: Programmatic download
+  // Option 3: Proxy download (recommended for Cloudinary files)
+  window.open(`/chat/download/${messageId}/proxy`, '_blank');
+  
+  // Option 4: Programmatic download
   const fileInfo = await getFileInfo(messageId);
   const link = document.createElement('a');
   link.href = fileInfo.url;

@@ -6,7 +6,8 @@ export const uploadToCloudinary = async (fileBuffer: Buffer, folder = 'uploads')
       {
         folder,
         resource_type: 'auto', // automatically detects pdf, doc, image, etc.
-        type: 'upload',        // makes file publicly accessible
+        access_mode: 'public', // makes file publicly accessible
+        type: 'upload',        // upload type
       },
       (error, result) => {
         if (error) return reject(error);
