@@ -17,6 +17,10 @@ export interface ChatMessageAttributes {
   read: boolean
   createdAt?: Date
   updatedAt?: Date
+  // Virtual properties added by Sequelize associations
+  session?: any
+  sender?: any
+  receiver?: any
 }
 
 export interface ChatMessageCreationAttributes
@@ -39,6 +43,10 @@ class ChatMessage extends Model<ChatMessageAttributes, ChatMessageCreationAttrib
   public read!: boolean
   public readonly createdAt!: Date
   public readonly updatedAt!: Date
+  // Virtual properties added by Sequelize associations
+  public session?: any
+  public sender?: any
+  public receiver?: any
 }
 
 ChatMessage.init(

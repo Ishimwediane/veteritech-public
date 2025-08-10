@@ -4,6 +4,7 @@ import { authenticated } from "../middleware/authMiddleware"
 import ChatSession from "../models/ChatSession"
 import ChatMessage from "../models/ChatMessage"
 import Users from "../models/user"
+import { getFileDownloadInfo, validateFileAccess } from "../utils/chatUtils"
 
 const router = Router()
 
@@ -50,6 +51,91 @@ router.get("/sessions/:sessionId/messages", authenticated, async (req: Request, 
   } catch (err: any) {
     console.error("GET /chat/sessions/:sessionId/messages error:", err)
     res.status(500).json({ success: false, message: "Internal error fetching messages" })
+  }
+})
+
+// Download file from chat message
+router.get("/download/:messageId", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const fileInfo = await getFileDownloadInfo(messageId, user.id)
+    
+    if (!fileInfo) {
+      return res.status(404).json({ success: false, message: "File not found or access denied" })
+    }
+
+    // Return file information for download
+    res.json({
+      success: true,
+      file: fileInfo
+    })
+
+  } catch (err: any) {
+    console.error("GET /chat/download/:messageId error:", err)
+    res.status(500).json({ success: false, message: "Internal error downloading file" })
+  }
+})
+
+// Direct download endpoint that triggers browser download
+router.get("/download/:messageId/direct", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const fileInfo = await getFileDownloadInfo(messageId, user.id)
+    
+    if (!fileInfo) {
+      return res.status(404).json({ success: false, message: "File not found or access denied" })
+    }
+
+    // Redirect to the file URL for direct download
+    res.redirect(fileInfo.url)
+
+  } catch (err: any) {
+    console.error("GET /chat/download/:messageId/direct error:", err)
+    res.status(500).json({ success: false, message: "Internal error downloading file" })
+  }
+})
+
+// Enhanced download endpoint with proper headers
+router.get("/download/:messageId/enhanced", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const fileInfo = await getFileDownloadInfo(messageId, user.id)
+    
+    if (!fileInfo) {
+      return res.status(404).json({ success: false, message: "File not found or access denied" })
+    }
+
+    // Set headers for file download
+    res.setHeader('Content-Disposition', `attachment; filename="${fileInfo.fileName}"`)
+    res.setHeader('Content-Type', fileInfo.contentType)
+    if (fileInfo.fileSize) {
+      res.setHeader('Content-Length', fileInfo.fileSize.toString())
+    }
+    
+    // Redirect to the file URL
+    res.redirect(fileInfo.url)
+
+  } catch (err: any) {
+    console.error("GET /chat/download/:messageId/enhanced error:", err)
+    res.status(500).json({ success: false, message: "Internal error downloading file" })
   }
 })
 
