@@ -411,3 +411,25 @@ export const changePassword = asyncHandler(async (
   await userService.update(userId, { password: newPassword });
   res.json({ success: true, message: 'Password changed successfully.' });
 });
+
+export const getWhatsappContactNumber = asyncHandler(async (
+  req: Request, // Note: This is a standard Request, not AuthenticatedRequest
+  res: Response<ApiResponse>,
+  next: NextFunction
+) => {
+  // Find the first user with the role 'admin'
+  const admin = await Users.findOne({ where: { role: 'admin' } });
+
+  if (!admin || !admin.phoneNumber) {
+    // If no admin is found or they don't have a phone number set
+    throw new NotFoundError('Contact number is not configured yet.');
+  }
+
+  res.json({
+    success: true,
+    message: 'Contact number retrieved successfully.',
+    data: {
+      phoneNumber: admin.phoneNumber
+    }
+  });
+});

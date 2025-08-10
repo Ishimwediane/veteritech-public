@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { getAllUsers, getById, updateUser, deleteUser, getAllVeterinarians, reportUser, deactivateUser, getAllUsersIncludingInactive, activateUser, getAllUserReports, changePassword, createUserByAdmin } from '../controllers/userController';
 import { authenticated } from '../middleware/authMiddleware';
 import { uploadMultiple } from '../middleware/upload';
+import { getWhatsappContactNumber } from '../controllers/userController';
 
 const router = Router();
 
@@ -19,5 +20,7 @@ router.patch('/users/:id/activate', authenticated, activateUser);
 router.post('/change-password', authenticated, changePassword);
 router.get('/admin/users', authenticated, getAllUsersIncludingInactive);
 router.get('/admin/userreports', authenticated, getAllUserReports);
+
+router.get('/config/whatsapp-number', getWhatsappContactNumber);
 
 export default router;
