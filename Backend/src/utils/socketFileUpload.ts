@@ -34,9 +34,15 @@ export const handleSocketFileUpload = async (
 
     // Upload to Cloudinary
     const result: any = await uploadToCloudinary(fileData.buffer, folder);
-    
+
+    // Force download by adding Cloudinary's fl_attachment parameter
+    const downloadUrl = result.secure_url.replace(
+      '/upload/',
+      `/upload/fl_attachment:${encodeURIComponent(fileData.originalname)}/`
+    );
+
     return {
-      url: result.secure_url,
+      url: downloadUrl, // Now clicking will trigger a download
       fileName: fileData.originalname,
       fileSize: fileData.size
     };
@@ -62,4 +68,4 @@ export const validateFileType = (mimetype: string, fieldName: string): boolean =
     return allowedTypes.includes(mimetype);
   }
   return false;
-}; 
+};
