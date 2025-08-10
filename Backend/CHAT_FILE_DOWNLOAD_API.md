@@ -118,9 +118,9 @@ Fetches the file from Cloudinary and serves it directly through the server.
 ### 5. Cloudinary Direct Download
 **GET** `/chat/download/:messageId/cloudinary`
 
-Redirects to Cloudinary with download flags for direct device download.
+Redirects to Cloudinary with attachment flag for direct device download.
 
-**Response:** Redirects to Cloudinary download URL
+**Response:** Redirects to Cloudinary download URL with `fl_attachment` flag
 
 ## Socket.IO Events
 
@@ -377,8 +377,12 @@ Common error messages:
 
 ## Supported File Types
 
-- **Documents:** PDF, DOC, DOCX, TXT
+- **Documents:** PDF, DOC, DOCX, TXT, CSV
+- **Spreadsheets:** XLS, XLSX
+- **Presentations:** PPT, PPTX
 - **Images:** JPEG, PNG, GIF, WebP
+- **Archives:** ZIP, RAR
+- **All file types support direct download with original filenames**
 
 ## Notes
 
@@ -386,3 +390,5 @@ Common error messages:
 - The system automatically determines content type based on file extension
 - File downloads are logged for security purposes
 - All endpoints support CORS for cross-origin requests
+- Files are uploaded with `fl_attachment` flag for direct download functionality
+- Original filenames are preserved in download URLs

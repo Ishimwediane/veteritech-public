@@ -24,7 +24,14 @@ export const handleSocketFileUpload = async (
       'application/pdf',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-powerpoint',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'text/plain',
+      'text/csv',
+      'application/zip',
+      'application/x-rar-compressed',
       ...allowedImageTypes
     ];
 
@@ -32,11 +39,26 @@ export const handleSocketFileUpload = async (
       throw new Error('File type not allowed');
     }
 
-    // Upload to Cloudinary
-    const result: any = await uploadToCloudinary(fileData.buffer, folder);
+    // Determine resource type for Cloudinary
+    const getResourceType = (mimetype: string): 'auto' | 'image' | 'video' | 'raw' => {
+      if (mimetype.startsWith('image/')) return 'image';
+      if (mimetype.startsWith('video/')) return 'video';
+      if (mimetype.startsWith('audio/')) return 'video'; // Cloudinary uses 'video' for audio
+      return 'raw'; // For documents, PDFs, etc.
+    };
+
+    // Upload to Cloudinary with appropriate resource type
+    const resourceType = getResourceType(fileData.mimetype);
+    const result: any = await uploadToCloudinary(fileData.buffer, folder, resourceType);
+    
+    // Create download URL with attachment flag for direct download
+    const downloadUrl = result.secure_url.replace(
+      '/upload/',
+      `/upload/fl_attachment:${encodeURIComponent(fileData.originalname)}/`
+    );
     
     return {
-      url: result.secure_url,
+      url: downloadUrl,
       fileName: fileData.originalname,
       fileSize: fileData.size
     };
@@ -53,7 +75,14 @@ export const validateFileType = (mimetype: string, fieldName: string): boolean =
       'application/pdf',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-powerpoint',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'text/plain',
+      'text/csv',
+      'application/zip',
+      'application/x-rar-compressed',
       'image/jpeg',
       'image/png',
       'image/gif',

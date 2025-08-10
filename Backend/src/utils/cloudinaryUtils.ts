@@ -29,14 +29,20 @@ export const generateSignedUrl = (publicId: string, resourceType: string = 'auto
 
 export const generateDownloadUrl = (publicId: string, fileName: string, resourceType: string = 'auto') => {
   try {
-    // Generate a URL that forces download with original filename
-    return cloudinary.url(publicId, {
+    // Generate base URL first
+    const baseUrl = cloudinary.url(publicId, {
       type: 'upload',
       resource_type: resourceType,
-      flags: 'attachment',
-      format: 'auto',
-      filename: fileName
+      format: 'auto'
     });
+    
+    // Add attachment flag for direct download
+    const downloadUrl = baseUrl.replace(
+      '/upload/',
+      `/upload/fl_attachment:${encodeURIComponent(fileName)}/`
+    );
+    
+    return downloadUrl;
   } catch (error) {
     console.error('Error generating download URL:', error);
     return null;
