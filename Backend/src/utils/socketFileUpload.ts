@@ -1,3 +1,5 @@
+// In socketFileUpload.ts
+
 import { uploadToCloudinary } from './uploadToCloudinary';
 
 export interface FileUploadData {
@@ -63,7 +65,19 @@ export const handleSocketFileUpload = async (
       fileSize: fileData.size
     };
   } catch (error) {
-    throw new Error(`File upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    // ✅ --- THIS IS THE FIX --- ✅
+    // 1. Log the raw error from Cloudinary to your server console to see its full structure.
+    console.error("!!! Critical Error in handleSocketFileUpload !!!");
+    console.error("Raw error object from Cloudinary upload:", error);
+
+    // 2. Create a much more useful error message to throw back.
+    // If the error is an object, stringify it. Otherwise, use its message.
+    const errorMessage = typeof error === 'object' && error !== null 
+      ? (error as any).message || JSON.stringify(error) 
+      : String(error);
+
+    // 3. Throw the new, informative error.
+    throw new Error(`Upload to Cloudinary failed: ${errorMessage}`);
   }
 };
 
@@ -91,4 +105,4 @@ export const validateFileType = (mimetype: string, fieldName: string): boolean =
     return allowedTypes.includes(mimetype);
   }
   return false;
-}; 
+};
