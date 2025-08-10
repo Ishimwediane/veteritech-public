@@ -386,6 +386,7 @@ useEffect(() => {
         <div className="flex-1 flex flex-col">
           {activeChatId && activeVet ? (
             <>
+<<<<<<< HEAD
               <div className="p-4 bg-white flex items-center justify-between border-b border-gray-200 shadow-sm">
                 <h2 className="text-lg font-bold text-green-950">{`Chat with ${activeVet.name}`}</h2>
                 <div className="flex gap-4">
@@ -409,6 +410,22 @@ useEffect(() => {
                   </button>
                 </div>
               </div>
+=======
+             <div className="p-4 bg-white flex items-center justify-between border-b border-gray-200 shadow-sm">
+  <h2 className="text-lg font-bold text-green-950">{`Chat with ${activeVet.name}`}</h2>
+  <button
+    onClick={() => {
+      setReportingUser(activeVet);
+      setIsReportModalOpen(true);
+    }}
+    title={`Report ${activeVet.name}`}
+    className="text-red-600 hover:text-red-800 transition ml-auto flex items-center gap-1"
+  >
+    <FiAlertTriangle size={20} />
+    <span>Report Vet</span>
+  </button>
+</div>
+>>>>>>> dash
 
               <div className="flex-1 p-6 overflow-y-auto bg-gray-50">
                 {loadingMessages ? (
@@ -478,10 +495,29 @@ useEffect(() => {
       </div>
 
       {/* Report Modal */}
+<<<<<<< HEAD
       {isReportModalOpen && reportingUser && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full relative">
             <h3 className="text-lg font-semibold mb-4">Report {reportingUser.name}</h3>
+=======
+      {isReportModalOpen && activeVet && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{
+            backgroundColor: 'rgba(0,0,0,0.4)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+          }}
+        >
+          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg relative">
+            <h2 className="text-lg font-bold text-green-950 mb-4">
+              Report {activeVet.name}
+            </h2>
+            <p className="text-gray-600 mb-4">
+          Please provide a brief description of why you are reporting this user.
+        </p>
+>>>>>>> dash
             <textarea
               rows={4}
               className="w-full border border-gray-300 rounded p-2 mb-4"
