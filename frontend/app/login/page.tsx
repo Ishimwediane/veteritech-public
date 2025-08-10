@@ -49,7 +49,7 @@ const LoginPage = () => {
   };
 
   const handleGoogleSignIn = () => {
-    console.log('Logging in with Google...');
+    window.location.href = 'https://veteritech.onrender.com/auth/google?redirect=true';
   };
 
   return (

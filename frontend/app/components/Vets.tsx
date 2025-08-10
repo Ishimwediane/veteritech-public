@@ -246,14 +246,28 @@ export default function VeterinariansPage() {
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
-    if (!file || !user || user.role !== "veterinarian") return;
-    setUploadingVetId(user.id);
+    // Guard against missing file, user, incorrect role, or missing user ID
+    if (!file || !user || user.role !== "veterinarian" || user.id == null) {
+      return;
+    }
+
+    // Safely parse the user ID, whatever its original type might be (string, number)
+    const userId = parseInt(String(user.id), 10);
+
+    // Guard against non-numeric IDs
+    if (isNaN(userId)) {
+      setUploadError("Invalid user ID.");
+      return;
+    }
+
+    setUploadingVetId(userId);
     setUploadError(null);
     const formData = new FormData();
     formData.append("profileImage", file);
+
     try {
       const response = await fetch(
-        `https://veteritech.onrender.com/users/veterinarians/${user.id}/profile-picture`,
+        `https://veteritech.onrender.com/users/veterinarians/${userId}/profile-picture`,
         {
           method: "POST",
           body: formData,
@@ -434,9 +448,9 @@ export default function VeterinariansPage() {
                 <div className="mt-6">
                   <Button
                     onClick={() => handleChatClick(vet.id)}
-                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-amber-700"
+                    className="bg-amber-500 text-white px-6 py-2 rounded-xl text-lg font-bold hover:bg-amber-700 "
                   >
-                    <MessageSquare className="h-4 w-4 mr-2" />
+                    <MessageSquare className="h-4 w- mr-2" />
                     Chat with Vet
                   </Button>
                 </div>

@@ -1,0 +1,9 @@
+# .gitignore
+node_modules/
+.env
+dist/
+.DS_Store
+*.log
+*.sqlite
+*.local
+coverage/
