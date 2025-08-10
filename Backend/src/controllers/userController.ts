@@ -11,7 +11,7 @@ import {
 import { AuthenticatedRequest, ApiResponse } from '../types/common.types';
 import { NotFoundError, ConflictError } from '../utils/error';
 import bcrypt from 'bcrypt';
-import { UserReport } from '../models/Report';
+import UserReport from '../models/userReport';
 import { isAdmin } from '../middleware/isAdmin';
 import Users from '../models/user';
 import { sendVerificationEmail, sendResetPasswordEmail, sendEmail, sendAccountEmail } from '../utils/mailer';
