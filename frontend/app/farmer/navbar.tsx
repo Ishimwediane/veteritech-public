@@ -50,7 +50,7 @@ export default function Header() {
           <Link href="/farmer/postjob" className="hover:text-amber-400">Post Job</Link>
           <Link href="/farmer/products" className="hover:text-amber-400">Products</Link>
           <Link href="/farmer/allVet" className="hover:text-amber-400">Vets</Link>
-          {/* <Link href="/blogs" className="hover:text-amber-400">Reports</Link> */}
+          <Link href="/farmer/reports" className="hover:text-amber-400">Reports</Link>
           <Link href="/farmer/messages" className="hover:text-amber-400">Chats</Link>
           <Link href="/farmer/livestock" className="hover:text-amber-400">My Farming</Link>
 
@@ -65,7 +65,7 @@ export default function Header() {
                   className="flex items-center gap-2 text-amber-400 hover:text-white transition"
                 >
                   <FaUserCircle size={28} className="text-white" />
-                  <span className="hidden sm:inline text-sm font-semibold">Hi, {user?.name?.split(' ')[0]}!</span>
+                  <span className="hidden sm:inline text-sm font-semibold"></span>
                 </button>
 
                 {showDropdown && (
