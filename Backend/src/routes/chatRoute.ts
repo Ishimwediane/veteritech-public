@@ -108,7 +108,7 @@ router.get("/download/:messageId/direct", authenticated, async (req: Request, re
 })
 
 // Enhanced download endpoint with proper headers
-router.get("/download/:messageId/enhanced", authenticated, async (req: Request, res: Response) => {
+router.get("/download/:messageId/enhanced",  async (req: Request, res: Response) => {
   const user = (req as any).user
   const messageId = Number(req.params.messageId)
   
