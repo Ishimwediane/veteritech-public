@@ -21,17 +21,25 @@ export const getFileDownloadInfo = async (
     });
 
     if (!message) {
+      console.log('Message not found for ID:', messageId);
       return null;
     }
 
     // Check if message contains a file
     if (message.messageType !== 'file' || !message.file) {
+      console.log('Message does not contain a file:', message.messageType, message.file);
       return null;
     }
 
     // Check if user has access to this chat session
     const session = message.session;
+    if (!session) {
+      console.log('Session not found for message:', messageId);
+      return null;
+    }
+
     if (userId !== session.farmerId && userId !== session.veterinarianId) {
+      console.log('User access denied:', { userId, farmerId: session.farmerId, veterinarianId: session.veterinarianId });
       return null;
     }
 
@@ -89,7 +97,7 @@ export const validateFileAccess = async (
     }
 
     const session = message.session;
-    return userId === session.farmerId || userId === session.veterinarianId;
+    return session && (userId === session.farmerId || userId === session.veterinarianId);
   } catch (error) {
     console.error('Error validating file access:', error);
     return false;

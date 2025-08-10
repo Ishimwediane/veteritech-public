@@ -108,7 +108,7 @@ router.get("/download/:messageId/direct", authenticated, async (req: Request, re
 })
 
 // Enhanced download endpoint with proper headers
-router.get("/download/:messageId/enhanced",  async (req: Request, res: Response) => {
+router.get("/download/:messageId/enhanced", authenticated, async (req: Request, res: Response) => {
   const user = (req as any).user
   const messageId = Number(req.params.messageId)
   
@@ -135,7 +135,111 @@ router.get("/download/:messageId/enhanced",  async (req: Request, res: Response)
 
   } catch (err: any) {
     console.error("GET /chat/download/:messageId/enhanced error:", err)
-    res.status(500).json({ success: false, message: "Internal error downloading file" })
+    res.status(500).json({ 
+      success: false, 
+      message: "Internal error downloading file",
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+    })
+  }
+})
+
+// Debug endpoint to check message and session data
+router.get("/debug/:messageId", authenticated, async (req: Request, res: Response) => {
+  const user = (req as any).user
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const message = await ChatMessage.findByPk(messageId, {
+      include: [
+        { model: ChatSession, as: "session", required: true }
+      ]
+    })
+
+    if (!message) {
+      return res.status(404).json({ success: false, message: "Message not found" })
+    }
+
+    res.json({
+      success: true,
+      message: {
+        id: message.id,
+        messageType: message.messageType,
+        file: message.file,
+        fileName: message.fileName,
+        fileSize: message.fileSize,
+        sessionId: message.sessionId
+      },
+      session: message.session ? {
+        id: message.session.id,
+        farmerId: message.session.farmerId,
+        veterinarianId: message.session.veterinarianId
+      } : null,
+      user: {
+        id: user.id,
+        role: user.role
+      },
+      hasAccess: message.session ? 
+        (user.id === message.session.farmerId || user.id === message.session.veterinarianId) : 
+        false
+    })
+
+  } catch (err: any) {
+    console.error("GET /chat/debug/:messageId error:", err)
+    res.status(500).json({ 
+      success: false, 
+      message: "Internal error",
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+    })
+  }
+})
+
+// Simple test endpoint to check if message exists (no auth required for debugging)
+router.get("/test/:messageId", async (req: Request, res: Response) => {
+  const messageId = Number(req.params.messageId)
+  
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid message id" })
+  }
+
+  try {
+    const message = await ChatMessage.findByPk(messageId, {
+      include: [
+        { model: ChatSession, as: "session", required: true }
+      ]
+    })
+
+    if (!message) {
+      return res.status(404).json({ success: false, message: "Message not found" })
+    }
+
+    res.json({
+      success: true,
+      message: {
+        id: message.id,
+        messageType: message.messageType,
+        file: message.file,
+        fileName: message.fileName,
+        fileSize: message.fileSize,
+        sessionId: message.sessionId
+      },
+      session: message.session ? {
+        id: message.session.id,
+        farmerId: message.session.farmerId,
+        veterinarianId: message.session.veterinarianId
+      } : null
+    })
+
+  } catch (err: any) {
+    console.error("GET /chat/test/:messageId error:", err)
+    res.status(500).json({ 
+      success: false, 
+      message: "Internal error",
+      error: err.message
+    })
   }
 })
 
