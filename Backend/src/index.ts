@@ -59,7 +59,8 @@ const allowedOrigins = [
   'https://veteritech.onrender.com',
   'https://veteritech-dtjh.vercel.app',
   'https://veteritech-g88b.vercel.app',
-  'https://veteritech-8drl.vercel.app'
+  'https://veteritech-8drl.vercel.app',
+  'https://veteritech-ixym.vercel.app'
 ];
 
 // ✅ Dynamically validate allowed origins
