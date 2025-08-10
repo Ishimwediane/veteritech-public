@@ -89,19 +89,25 @@ export const updateJobStatus = async (req: Request, res: Response) => {
     if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
       return res.status(403).json({ success: false, message: 'Only farmers or admins can update job status' });
     }
+
     const jobId = Number(req.params.id);
-    const { status } = req.body as { status: 'pending' | 'assigned' | 'completed' };
+
+    // Accept status from JSON body, query param, or urlencoded form data
+    const status = req.body.status || req.query.status;
+
     if (!['pending', 'assigned', 'completed'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
+
     const job = await jobService.getById(jobId);
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
+
     if (job.postedBy !== user.id && user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'You can only update your own jobs' });
     }
-    // Enforce rules: pending = unassigned and public; assigned/completed require an assignee and become private
+
     if (status === 'assigned') {
       if (!job.assignedTo) {
         return res.status(400).json({ success: false, message: 'Assign a veterinarian before marking as assigned' });
@@ -113,15 +119,17 @@ export const updateJobStatus = async (req: Request, res: Response) => {
       }
       await jobService.update(jobId, { status: 'completed', isPrivate: true });
     } else {
-      // status === 'pending'
+      // pending
       await jobService.update(jobId, { status: 'pending', assignedTo: null, isPrivate: false });
     }
+
     const updatedJob = await jobService.getByIdWithUser(jobId);
     res.status(200).json({ success: true, job: formatJob(updatedJob) });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
 
 export const assignVetToJob = async (req: Request, res: Response) => {
   try {
