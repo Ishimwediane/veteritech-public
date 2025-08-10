@@ -846,7 +846,8 @@ const MessagesPage: React.FC = () => {
                                     src={msg.photo}
                                     alt="photo"
                                     className="max-w-xs rounded-md mb-2"
-                                    onClick={() => setFullScreenImageUrl(msg.photo)}
+                                 onClick={() => setFullScreenImageUrl(msg.photo ?? null)}
+
                                   />
                                 )}
                                 {msg.messageType === "file" && msg.file && (
