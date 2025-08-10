@@ -18,10 +18,7 @@ import { usePathname, useRouter } from 'next/navigation';
 const menuItems = [
   { icon: <LayoutDashboard />, label: 'Dashboard', href: '../../adminDashboard/admin' },
   { icon: <Users />, label: 'Users', href: '../../adminDashboard/users' },
-<<<<<<< HEAD
-=======
   { icon: <Stethoscope />, label: 'Veterinarians', href: '../../adminDashboard/veterinarians' },
->>>>>>> main
   { icon: <BarChart />, label: 'Reports', href: '../../adminDashboard/reports' },
   { icon: <PackageCheck />, label: 'products', href: '../../adminDashboard/products' },
   { icon: <FileText />, label: 'Jobs', href: '../../adminDashboard/jobs' },
@@ -34,14 +31,11 @@ export default function Sidebar() {
   const router = useRouter();
   // Only hide header/footer for admin dashboard route
   const isAdminDashboard = pathname.startsWith('/adminDashboard');
-<<<<<<< HEAD
-=======
 
   const handleLogout = () => {
     localStorage.removeItem('authToken');
     router.push('/login');
   };
->>>>>>> main
 
   return (
     <>
@@ -130,24 +124,6 @@ export default function Sidebar() {
           </div>
         </div>
       </div>
-<<<<<<< HEAD
-
-      {/* Bottom Logout */}
-      <div className="p-4 border-t border-white border-opacity-10">
-        <div
-          className="flex items-center gap-4 px-2 py-3 hover:bg-[#3e4023] cursor-pointer rounded-md"
-          onClick={() => {
-            localStorage.removeItem('authToken');
-            router.push('/login');
-          }}
-        >
-          <LogOut />
-          {expanded && <span className="text-sm font-medium">Logout</span>}
-        </div>
-      </div>
-    </div>
-=======
     </>
->>>>>>> main
   );
 }

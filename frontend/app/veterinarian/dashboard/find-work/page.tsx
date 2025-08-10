@@ -68,16 +68,19 @@ const FindWorkPage: React.FC = () => {
       try {
         const res = await fetch('https://veteritech.onrender.com/jobs/pendingjobs');
         if (!res.ok) {
-          throw new Error('Failed to fetch jobs from the server.');
+          // On failure, show graceful empty state instead of throwing
+          setJobs([]);
+          setAnimalTypes([]);
+          return;
         }
-        const data: JobsApiResponse = await res.json();
-        setJobs(data.jobs);
-        const uniqueAnimals = Array.from(new Set(data.jobs.map((job) => job.animal.toLowerCase())));
+        const data: any = await res.json();
+        const jobsArray = Array.isArray(data.jobs) ? data.jobs : Array.isArray(data.data?.jobs) ? data.data.jobs : [];
+        setJobs(jobsArray);
+        const uniqueAnimals = Array.from(new Set(jobsArray.map((job: any) => (job.animal || '').toLowerCase())));
         setAnimalTypes(uniqueAnimals);
       } catch (err: any) {
-        const errorMessage = err.message || 'An unknown error occurred';
-        setError(errorMessage);
-        toast.error(errorMessage);
+        setJobs([]);
+        setAnimalTypes([]);
       } finally {
         setLoading(false);
       }
@@ -178,16 +181,15 @@ const FindWorkPage: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900 mb-6">Available Jobs</h1>
 
           {loading && <LoadingSpinner />}
-          {error && !loading && <p className="text-center text-red-600 bg-red-100 p-4 rounded-lg">Error: {error}</p>}
-          {!loading && !error && filteredJobs.length === 0 && (
+          {!loading && filteredJobs.length === 0 && (
             <div className="text-center py-10 px-4 bg-white rounded-lg shadow-md">
               <h3 className="text-xl font-semibold text-gray-700">No Jobs Found</h3>
               <p className="text-gray-500 mt-2">Try broadening your search or clearing the filters.</p>
             </div>
           )}
-          
-          <div className="space-y-6">
-            {!loading && !error && filteredJobs.map((job) => (
+          {!loading && filteredJobs.length > 0 && (
+            <div className="space-y-6">
+            {filteredJobs.map((job) => (
               <div key={job.id} className="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
@@ -227,6 +229,7 @@ const FindWorkPage: React.FC = () => {
               </div>
             ))}
           </div>
+          )}
         </main>
         
         {showChatModal && selectedJob && currentUser && (
