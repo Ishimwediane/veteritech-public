@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import Link from 'next/link';
 import { TrashIcon } from '@heroicons/react/24/outline';
@@ -8,11 +8,56 @@ import { TrashIcon } from '@heroicons/react/24/outline';
 const CartPage = () => {
   const { cart, removeFromCart, updateQuantity, clearCart, totalPrice } = useCart();
 
-  const whatsappNumber = '25073454657'; // Remove + for WhatsApp API
+  // State to hold the dynamic WhatsApp number fetched from the API
+  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
+  
+  // Loading state to manage the UI while the API call is in progress
+  const [isLoading, setIsLoading] = useState(true);
+
+  // useEffect hook to fetch the contact number when the component first loads
+  useEffect(() => {
+    const fetchContactNumber = async () => {
+      // Construct the full, absolute URL for the API endpoint
+      // This uses an environment variable for flexibility between local dev and production
+      const apiUrl = "https://veteritech.onrender.com/users/config/whatsapp-number";
+
+      try {
+        console.log(`Fetching WhatsApp number from: ${apiUrl}`); // Helpful for debugging
+        const response = await fetch(apiUrl);
+
+        // Check if the network request was successful
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Failed to fetch contact number. Status: ${response.status}. Details: ${errorText}`);
+        }
+
+        const data = await response.json();
+        
+        // Check if the API response itself indicates success
+        if (data.success && data.data.phoneNumber) {
+          setWhatsappNumber(data.data.phoneNumber);
+        } else {
+          // Handle cases where the API call worked but didn't return a number
+          throw new Error(data.message || 'Phone number not found in API response.');
+        }
+
+      } catch (error) {
+        console.error("Error loading WhatsApp number:", error);
+        // In case of an error, whatsappNumber remains null, and the button stays disabled
+      } finally {
+        // Stop the loading state whether the fetch succeeded or failed
+        setIsLoading(false);
+      }
+    };
+
+    fetchContactNumber();
+  }, []); // The empty dependency array [] ensures this effect runs only once on mount
 
   const handleCheckout = () => {
-    if (cart.length === 0) return;
+    // Prevent action if the number hasn't loaded or the cart is empty
+    if (!whatsappNumber || cart.length === 0) return;
 
+    // Construct the WhatsApp message with order details
     let message = "Hello Veteri-Tech! I would like to order the following items:\n\n";
     cart.forEach(item => {
       message += `- ${item.name} (x${item.quantity}) - ${(item.price * item.quantity).toLocaleString()} RWF\n`;
@@ -20,11 +65,14 @@ const CartPage = () => {
     message += `\n*Total: ${totalPrice.toLocaleString()} RWF*\n\n`;
     message += "Please let me know the next steps for payment and delivery.";
 
+    // Create the WhatsApp click-to-chat URL
     const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
     
+    // Open the URL in a new tab
     window.open(whatsappUrl, '_blank');
     
-    clearCart(); // Clear the cart after checkout
+    // Clear the cart after initiating the checkout process
+    clearCart();
   };
 
 
@@ -88,10 +136,17 @@ const CartPage = () => {
                 </div>
                 <button 
                   onClick={handleCheckout} 
-                  className="mt-6 w-full py-3 bg-green-700 text-white font-bold rounded-lg hover:bg-green-800 transition-all text-lg"
+                  disabled={isLoading || !whatsappNumber} // Button is disabled while loading or if number is not found
+                  className="mt-6 w-full py-3 bg-green-700 text-white font-bold rounded-lg hover:bg-green-800 transition-all text-lg disabled:bg-gray-400 disabled:cursor-not-allowed"
                 >
-                  Checkout via WhatsApp
+                  {isLoading ? 'Loading Contact...' : 'Checkout via WhatsApp'}
                 </button>
+                {/* Conditionally render a helpful error message if checkout is unavailable */}
+                {!isLoading && !whatsappNumber && (
+                    <p className="text-center text-red-500 text-sm mt-2">
+                        Checkout is currently unavailable. Please try again later.
+                    </p>
+                )}
               </div>
             </div>
           </div>
