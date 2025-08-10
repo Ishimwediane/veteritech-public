@@ -206,64 +206,86 @@ io.on('connection', (socket: Socket) => {
   });
 
   // Handle photo upload
-  socket.on('chatPhoto', async ({ sessionId, fileData, caption }: { 
-    sessionId: number; 
-    fileData: { buffer: Buffer; originalname: string; mimetype: string; size: number };
-    caption?: string;
-  }) => {
-    try {
+// --- In your server.ts file, inside the io.on('connection', ...) callback ---
+
+// Handle photo upload
+socket.on('chatPhoto', async ({ sessionId, fileData, caption }: { 
+  sessionId: number; 
+  // The type is changed to 'any' because what comes from the client isn't a true Node.js Buffer
+  fileData: { buffer: any; originalname: string; mimetype: string; size: number };
+  caption?: string;
+}) => {
+  try {
       const session = await ChatSession.findByPk(sessionId);
-      if (!session) return;
+      if (!session) {
+          console.error(`Upload failed: Session with ID ${sessionId} not found.`);
+          return socket.emit('uploadError', { message: 'Chat session not found.' });
+      }
       
       let receiverId: number;
-      if (user.id === session.farmerId) receiverId = session.veterinarianId;
-      else if (user.id === session.veterinarianId) receiverId = session.farmerId;
-      else return;
+      if (user.id === session.farmerId) {
+          receiverId = session.veterinarianId;
+      } else if (user.id === session.veterinarianId) {
+          receiverId = session.farmerId;
+      } else {
+          return; // User is not part of this session
+      }
 
       // Validate file type
       if (!validateFileType(fileData.mimetype, 'photo')) {
-        socket.emit('uploadError', { message: 'Photo must be an image file' });
-        return;
+          return socket.emit('uploadError', { message: 'File must be an image' });
       }
 
-      // Upload photo
-      const uploadResult = await handleSocketFileUpload(fileData, 'chat/photos');
-      
-      // Save message
+      // ✅ FIX: Convert the incoming data into a true Node.js Buffer
+      const nodeJsBuffer = Buffer.from(fileData.buffer);
+
+      // ✅ FIX: Pass the corrected data (with the Node.js Buffer) to your upload handler
+      const uploadResult = await handleSocketFileUpload(
+          { ...fileData, buffer: nodeJsBuffer }, 
+          'chat/photos'
+      );
+    
+      // Save message to the database
       const message = await ChatMessage.create({
-        sessionId,
-        senderId: user.id,
-        receiverId,
-        content: caption || 'Photo',
-        messageType: 'photo',
-        photo: uploadResult.url,
-        read: false,
+          sessionId,
+          senderId: user.id,
+          receiverId,
+          content: caption || '', // Use an empty string if no caption
+          messageType: 'photo',
+          photo: uploadResult.url,
+          fileName: fileData.originalname,
+          fileSize: fileData.size,
+          read: false,
       });
 
-      // Update unread count
+      // Update unread count for the receiver
       if (user.id === session.farmerId) {
-        await session.increment('veterinarianUnreadCount');
+          await session.increment('veterinarianUnreadCount');
       } else {
-        await session.increment('farmerUnreadCount');
+          await session.increment('farmerUnreadCount');
       }
 
-      // Emit to room
-      io.to(`chat-${sessionId}`).emit('chatMessage', {
-        id: message.id,
-        sessionId,
-        senderId: user.id,
-        receiverId,
-        content: caption || 'Photo',
-        messageType: 'photo',
-        photo: uploadResult.url,
-        createdAt: message.createdAt,
+      // ✅ FIX: Emit the 'chatPhoto' event so the client handles it as a photo
+      io.to(`chat-${sessionId}`).emit('chatPhoto', {
+          id: message.id,
+          sessionId,
+          senderId: user.id,
+          receiverId,
+          content: message.content,
+          messageType: 'photo',
+          photo: uploadResult.url,
+          fileName: message.fileName,
+          fileSize: message.fileSize,
+          createdAt: message.createdAt,
       });
-    } catch (error) {
+  } catch (error: any) {
+      // Provide better logging on the server and a clearer error to the client
+      console.error("SERVER ERROR: Chat Photo Upload Failed:", error); 
       socket.emit('uploadError', { 
-        message: error instanceof Error ? error.message : 'Upload failed' 
+          message: `File upload failed: ${error.message || 'Server error'}`
       });
-    }
-  });
+  }
+});
 
   // Handle file upload
   socket.on('chatFile', async ({ sessionId, fileData, caption }: { 
