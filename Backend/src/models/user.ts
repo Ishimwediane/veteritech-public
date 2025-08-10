@@ -5,6 +5,7 @@ interface UserAttributes {
   id?: number;
   name?:string;
   email: string;
+  phoneNumber?: string; 
   password: string;
   role?: 'user' | 'admin' |'veterinarian' |'farmer';
    isVerified?: boolean;
@@ -29,6 +30,7 @@ class Users extends Model<UserAttributes> implements UserAttributes {
   public name!:string
   public email!: string;
   public password!: string;
+  public phoneNumber?: string;
   public role!: 'user' | 'admin' |'farmer' |'veterinarian';
   public isVerified!: boolean;
   public isActive!: boolean;
@@ -52,6 +54,11 @@ Users.init(
   {
     name:{type:DataTypes.STRING,allowNull:true},
     email: { type: DataTypes.STRING, allowNull: false, unique: true },
+      phoneNumber: {
+      type: DataTypes.STRING,
+      allowNull: true, // Make it optional
+      unique: false,   // Usually not unique, but can be set to true if required
+    },
     password: { type: DataTypes.STRING, allowNull: false },
     role: { type: DataTypes.ENUM('user', 'admin','farmer','veterinarian'), defaultValue: 'user' },
     isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },

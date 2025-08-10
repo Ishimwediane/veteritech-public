@@ -26,6 +26,10 @@ export class UserService {
     return await User.findOne({ where: { email } });
   }
   
+    async findByPhoneNumber(phoneNumber: string): Promise<User | null> {
+    return await User.findOne({ where: { phoneNumber } });
+  }
+  
   async findAllByRole(role: string): Promise<User[]> {
     return await User.findAll({ where: { role, isActive: true } });
   }

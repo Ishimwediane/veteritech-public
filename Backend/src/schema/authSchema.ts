@@ -6,6 +6,7 @@ export const signupSchema = z.object({
     name: nameSchema,
     email: emailSchema,
     password: passwordSchema,
+    phoneNumber: z.string().min(10).optional(), // Optional phone number
     role: z.enum(['user', 'admin', 'veterinarian', 'farmer']).default('user'),
     address: z.string().optional(),
     specialization: z

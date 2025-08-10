@@ -29,7 +29,7 @@ export const signup = asyncHandler(async (
   res: Response<ApiResponse>,
   next: NextFunction
 ) => {
-  const { name, email, password, role, address, specialization, availability } = req.body;
+  const { name, email, password, role, address, specialization, availability,phoneNumber } = req.body;
 
   const existingUser = await userService.findByEmail(email);
   if (existingUser) {
@@ -37,7 +37,7 @@ export const signup = asyncHandler(async (
   }
 
   // Only include specialization and availability if role is veterinarian
-  let userData: any = { name, email, password, role, address };
+  let userData: any = { name, email, password, role, address , phoneNumber };
   if (role === 'veterinarian') {
     userData.specialization = specialization;
     userData.availability = availability;
@@ -56,6 +56,7 @@ export const signup = asyncHandler(async (
         id: newUser.id,
         name: newUser.name,
         email: newUser.email,
+        phoneNumber: newUser.phoneNumber,
         role: newUser.role,
         address: newUser.address,
         specialization: newUser.specialization,

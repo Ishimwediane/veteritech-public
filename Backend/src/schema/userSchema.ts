@@ -4,6 +4,7 @@ import {
   emailSchema,
   passwordSchema,
   nameSchema,
+  
   idParamSchema,
 } from "./commonSchema";
 
@@ -11,6 +12,7 @@ export const createUserSchema = z.object({
   body: z.object({
     name: nameSchema,
     email: emailSchema,
+     phoneNumber: z.string().min(10).optional(), 
     password: passwordSchema,
     role: z.enum(["user", "admin", "veterinarian", "farmer"]).default("user"),
     address: z.string().optional(),
@@ -44,6 +46,7 @@ export const updateUserSchema = z.object({
     .object({
       name: nameSchema.optional(),
       email: emailSchema.optional(),
+      phoneNumber: z.string().min(10).optional(), 
       role: z.enum(["user", "admin", "veterinarian", "farmer"]).optional(),
       isActive: z.boolean().optional(),
       address: z.string().optional(),
