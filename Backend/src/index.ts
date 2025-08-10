@@ -32,6 +32,7 @@ import cvRoute from './routes/cv.routes';
 import portfolioRoute from './routes/portfolioRoute';
 import './models/associations';
 import { migrateJobTable } from './utils/migrateJobTable';
+import path from 'path';
 
 interface JwtPayload extends DefaultJwtPayload {
   id: number;
@@ -116,7 +117,7 @@ app.use('/faqs', faqRoute);
 app.use('/livestock', livestockRoute);
 app.use('/',vetRatingRoute);
 app.use('/', cvRoute);
-
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 // ✅ ERROR HANDLER
 app.use(errorHandler);
 
