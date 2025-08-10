@@ -104,18 +104,14 @@ useEffect(() => {
         }
       );
 
-      if (data.success && data.jobs) {
+      if (data.success && Array.isArray(data.jobs)) {
         setSavedJobs(data.jobs);
       } else {
-        setError('Could not find saved jobs in the server response.');
         setSavedJobs([]);
       }
     } catch (err: any) {
-      const message = err.response?.data?.message || 'Failed to load your saved jobs.';
-      setError(message);
-      if (err.response?.status !== 404) {
-        toast.error(message);
-      }
+      setSavedJobs([]);
+      // keep error quiet to show empty state
     } finally {
       setLoading(false);
     }
@@ -155,7 +151,7 @@ useEffect(() => {
             <ArchiveBoxXMarkIcon className="mx-auto h-16 w-16 text-gray-300" />
             <h3 className="mt-4 text-xl font-semibold text-gray-800">No Saved Jobs Yet</h3>
             <p className="mt-2 text-gray-500">Your saved jobs will appear here.</p>
-            <Link href="/find-work" className="inline-block mt-6 px-5 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800">
+            <Link href="/veterinarian/dashboard/find-work" className="inline-block mt-6 px-5 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800">
               Find Work
             </Link>
           </div>

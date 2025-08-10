@@ -74,11 +74,9 @@ const DashboardHome: React.FC = () => {
       
       try {
         if (activeTab === 'Best Matches') {
-          // --- CHANGE #2: Check for user's 'address' ---
           if (!typedCurrentUser.address) {
-            toast.error("Your profile address is missing. Showing all available jobs.");
+            // Quietly continue; don't block results
           }
-          
           const response = await axios.get(`${API_BASE_URL}/jobs/pendingjobs`, {
             headers: { Authorization: `Bearer ${token}` },
           });
@@ -88,11 +86,10 @@ const DashboardHome: React.FC = () => {
 
           if (typedCurrentUser.address) {
             const userAddress = typedCurrentUser.address.toLowerCase().trim();
-            matchedJobs = allPendingJobs.filter(job => 
-              job.location.toLowerCase().trim() === userAddress
+            matchedJobs = allPendingJobs.filter((job: any) =>
+              (job.location || '').toLowerCase().trim() === userAddress
             );
           }
-          
           setJobs(matchedJobs);
 
         } else if (activeTab === 'Saved Jobs') {
@@ -103,7 +100,7 @@ const DashboardHome: React.FC = () => {
         }
       } catch (error: any) {
         console.error('Failed to fetch jobs:', error);
-        toast.error(error.response?.data?.message || 'Could not load jobs.');
+        // Show empty state instead of a disruptive toast
         setJobs([]);
       } finally {
         setLoading(false);
@@ -203,8 +200,8 @@ const DashboardHome: React.FC = () => {
               ))
             ) : (
               <EmptyState 
-                message={activeTab === 'Saved Jobs' ? 'You have no saved jobs' : `No matching jobs found`}
-                details={activeTab === 'Saved Jobs' ? 'Jobs you save will appear here.' : 'Try checking back later or browse all jobs.'}
+                message={activeTab === 'Saved Jobs' ? 'You have no saved jobs' : 'No jobs available'}
+                details={activeTab === 'Saved Jobs' ? 'Jobs you save will appear here.' : 'Please check back later.'}
               />
             )}
           </div>
