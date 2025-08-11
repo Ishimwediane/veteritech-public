@@ -5,6 +5,8 @@ import { X, Loader2, Pencil, Trash2, CheckCircle2, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 
+// --- CHANGE #1: The Job interface is updated to match the AdminJobsPage structure.
+// The 'vet' property is renamed to 'assignedTo' for consistency.
 interface Job {
   id: number;
   title: string;
@@ -13,7 +15,7 @@ interface Job {
   animal: string;
   contact: string;
   status: string;
-  vet?: {
+  assignedTo?: { // Changed from 'vet' to 'assignedTo'
     id: number;
     name: string;
     specialisation: string;
@@ -35,7 +37,7 @@ interface Rating {
   updatedAt: string;
 }
 
-// Star display component with orange stars
+// Star display component (no changes needed)
 const StarDisplay = ({ rating = 0 }: { rating?: number }) => (
   <div className="flex space-x-1 mt-1">
     {[1, 2, 3, 4, 5].map((val) => (
@@ -49,7 +51,7 @@ const StarDisplay = ({ rating = 0 }: { rating?: number }) => (
   </div>
 );
 
-// Interactive star rating with orange stars
+// Interactive star rating component (no changes needed)
 const StarRating = ({ rating, setRating }: { rating: number; setRating: (val: number) => void }) => (
   <div className="flex space-x-1 mt-2">
     {[1, 2, 3, 4, 5].map((val) => (
@@ -72,19 +74,17 @@ export default function HireVetPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
 
-  // Confirmation states
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState('');
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
 
-  // Complete confirmation and rating modal states
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const [completeJobId, setCompleteJobId] = useState<number | null>(null);
-  const [submittingRating, setSubmittingRating] = useState(false);
 
   const [livestockList, setLivestockList] = useState<Livestock[]>([]);
+  
+  const [submittingRating, setSubmittingRating] = useState(false);
 
-  // Toast helper
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     type === 'success' ? toast.success(message) : toast.error(message);
   };
@@ -127,6 +127,7 @@ export default function HireVetPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
+      // The component now expects the backend to send 'assignedTo' in the job object
       setJobs(data.jobs || []);
     } catch (err) {
       console.error('Failed to fetch jobs:', err);
@@ -138,7 +139,6 @@ export default function HireVetPage() {
     fetchJobs();
   }, []);
 
-  // Delete with confirmation
   const handleDelete = (id: number) => {
     setConfirmMessage('Are you sure you want to delete this job?');
     setConfirmAction(() => () => deleteJob(id));
@@ -153,12 +153,10 @@ export default function HireVetPage() {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-
       if (!res.ok) {
         showToast('Failed to delete job.', 'error');
         return;
       }
-
       setJobs(jobs.filter(job => job.id !== id));
       showToast('Job deleted successfully.');
     } catch (err) {
@@ -167,13 +165,11 @@ export default function HireVetPage() {
     }
   };
 
-  // Handle "Complete" button click: open the combined complete+rate modal
   const handleCompleteClick = (job: Job) => {
     setCompleteJobId(job.id);
     setCompleteConfirmOpen(true);
   };
 
-  // Confirm mark job as complete and optionally submit rating
   const confirmMarkCompleteWithRating = async (
     job: Job | null,
     rating: number | null,
@@ -181,13 +177,14 @@ export default function HireVetPage() {
   ) => {
     if (!job) return false;
 
-    // Submit rating if vet assigned and rating given
-    if (job.vet && rating && rating > 0) {
+    // --- CHANGE #2: The logic now checks for 'job.assignedTo' instead of 'job.vet'.
+    if (job.assignedTo && rating && rating > 0) {
       setSubmittingRating(true);
       try {
         const token = localStorage.getItem('authToken');
+        // The API endpoint URL is also updated to use job.assignedTo.id
         await axios.post(
-          `https://veteritech.onrender.com/vets/${job.vet.id}/ratings`,
+          `https://veteritech.onrender.com/vets/${job.assignedTo.id}/ratings`,
           { rating, comment },
           { headers: { Authorization: `Bearer ${token}` } }
         );
@@ -195,28 +192,22 @@ export default function HireVetPage() {
       } catch (err) {
         showToast('Failed to submit rating. Please try again.', 'error');
         setSubmittingRating(false);
-        return false; // Stop if rating submission fails
+        return false;
       }
       setSubmittingRating(false);
     }
 
-    // Now mark job complete
     try {
       const token = localStorage.getItem('authToken');
       const res = await fetch(`https://veteritech.onrender.com/jobs/jobs/${job.id}/status`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status: 'completed' }),
       });
-
       if (!res.ok) {
         showToast('Failed to mark as complete.', 'error');
         return false;
       }
-
       setJobs(jobs.map(j => (j.id === job.id ? { ...j, status: 'completed' } : j)));
       showToast('Job marked as completed.');
       setCompleteJobId(null);
@@ -246,14 +237,11 @@ export default function HireVetPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),
       });
-
       const result = await res.json();
-
       if (!res.ok) {
         setError(result.message || 'Failed to post job.');
         return;
       }
-
       showToast('Job posted successfully!');
       setOpen(false);
       form.reset();
@@ -281,13 +269,11 @@ export default function HireVetPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),
       });
-
       const result = await res.json();
       if (!res.ok) {
         setError(result.message || 'Failed to update job.');
         return;
       }
-
       showToast('Job updated successfully!');
       setEditOpen(false);
       setEditingJob(null);
@@ -354,60 +340,39 @@ export default function HireVetPage() {
             {jobs.map(job => (
               <div
                 key={job.id}
-                className="relative bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-md border border-gray-100 
-                hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden"
+                className="relative bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-md border border-gray-100 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden"
               >
-                {/* Status Badge */}
-                <span
-                  className={`absolute top-3 right-3 px-3 py-1 text-xs font-semibold rounded-full shadow-sm
-                    ${job.status === 'completed'
-                      ? 'bg-green-100 text-green-800'
-                      : job.status === 'pending'
-                      ? 'bg-yellow-100 text-yellow-800'
-                      : 'bg-amber-100 text-amber-800'
-                    }`}
-                >
+                <span className={`absolute top-3 right-3 px-3 py-1 text-xs font-semibold rounded-full shadow-sm ${job.status === 'completed' ? 'bg-green-100 text-green-800' : job.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-amber-100 text-amber-800'}`}>
                   {job.status}
                 </span>
 
                 <div className="p-5 flex flex-col gap-3">
                   <h3 className="text-xl font-bold text-gray-900">{job.title}</h3>
                   <p className="text-gray-600 text-sm leading-relaxed">{job.description}</p>
-
                   <div className="space-y-1 text-sm text-gray-700">
                     <p>📍 <span className="font-medium">{job.location}</span></p>
                     <p>🐄 <span className="font-medium">{job.animal}</span></p>
                     <p>📞 <span className="font-medium">{job.contact}</span></p>
                   </div>
 
-                  {/* Assigned vet info */}
-                  {job.vet && (
+                  {/* --- CHANGE #3: The JSX now uses 'job.assignedTo' to display vet info. --- */}
+                  {job.assignedTo && (
                     <div className="mt-2 p-3 bg-amber-50 rounded-md border border-amber-200">
-                      <p className="font-semibold text-amber-700">Assigned Vet: {job.vet.name}</p>
-                      <p className="text-sm text-amber-600">Specialization: {job.vet.specialisation}</p>
-                      <p className="text-sm text-amber-600">Location: {job.vet.location}</p>
+                      <p className="font-semibold text-amber-700">Assigned Vet: {job.assignedTo.name}</p>
+                      <p className="text-sm text-amber-600">Specialization: {job.assignedTo.specialisation}</p>
+                      <p className="text-sm text-amber-600">Location: {job.assignedTo.location}</p>
                     </div>
                   )}
 
-                  {/* Action Buttons */}
                   <div className="flex gap-3 pt-3 border-t border-gray-100 mt-3 flex-wrap">
-                    <button
-                      className="flex items-center gap-1 px-3 py-1.5 text-amber-600 hover:bg-amber-100 rounded-md transition"
-                      onClick={() => { setEditingJob(job); setEditOpen(true); }}
-                    >
+                    <button className="flex items-center gap-1 px-3 py-1.5 text-amber-600 hover:bg-amber-100 rounded-md transition" onClick={() => { setEditingJob(job); setEditOpen(true); }}>
                       <Pencil size={16} /> Edit
                     </button>
-                    <button
-                      className="flex items-center gap-1 px-3 py-1.5 text-red-600 hover:bg-red-50 rounded-md transition"
-                      onClick={() => handleDelete(job.id)}
-                    >
+                    <button className="flex items-center gap-1 px-3 py-1.5 text-red-600 hover:bg-red-50 rounded-md transition" onClick={() => handleDelete(job.id)}>
                       <Trash2 size={16} /> Delete
                     </button>
                     {job.status !== 'completed' && (
-                      <button
-                        className="flex items-center gap-1 px-3 py-1.5 text-green-700 hover:bg-green-50 rounded-md transition"
-                        onClick={() => handleCompleteClick(job)}
-                      >
+                      <button className="flex items-center gap-1 px-3 py-1.5 text-green-700 hover:bg-green-50 rounded-md transition" onClick={() => handleCompleteClick(job)}>
                         <CheckCircle2 size={16} /> Complete
                       </button>
                     )}
@@ -419,7 +384,8 @@ export default function HireVetPage() {
         )}
       </section>
 
-      {/* Confirmation Modal */}
+      {/* --- MODALS --- */}
+
       {confirmOpen && (
         <ConfirmationModal
           message={confirmMessage}
@@ -428,7 +394,6 @@ export default function HireVetPage() {
         />
       )}
 
-      {/* Combined Complete + Rate Vet Modal */}
       {completeConfirmOpen && completeJobId !== null && (
         <CompleteAndRateModal
           job={jobs.find(j => j.id === completeJobId) || null}
@@ -438,7 +403,6 @@ export default function HireVetPage() {
         />
       )}
 
-      {/* Existing Modals for Post/Edit Jobs */}
       {open && (
         <Modal
           title="Post a Vet Job"
@@ -446,7 +410,7 @@ export default function HireVetPage() {
           onSubmit={postJob}
           loading={loading}
           error={error}
-          defaultValues={editingJob}
+          defaultValues={null} // Use null for new jobs
           livestock={livestockList.map(item => item.animalType)}
         />
       )}
@@ -466,134 +430,40 @@ export default function HireVetPage() {
   );
 }
 
-// ConfirmationModal component for generic confirmations
-function ConfirmationModal({
-  message,
-  onConfirm,
-  onCancel,
-}: {
-  message: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
+// --- SUB-COMPONENTS ---
+
+function ConfirmationModal({ message, onConfirm, onCancel }: { message: string; onConfirm: () => void; onCancel: () => void; }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
       <div className="relative w-full max-w-sm bg-white rounded-xl shadow-lg p-6 md:p-8 z-10">
         <p className="mb-6 text-gray-900 font-semibold text-lg">{message}</p>
         <div className="flex justify-end gap-4">
-          <button
-            onClick={onCancel}
-            className="px-5 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            className="px-6 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700"
-          >
-            Confirm
-          </button>
+          <button onClick={onCancel} className="px-5 py-2 border rounded-md text-gray-700 hover:bg-gray-100">Cancel</button>
+          <button onClick={onConfirm} className="px-6 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700">Confirm</button>
         </div>
       </div>
     </div>
   );
 }
 
-// Modal for posting/editing jobs
-function Modal({
-  title,
-  onClose,
-  onSubmit,
-  loading,
-  error,
-  defaultValues,
-  livestock,
-}: {
-  title: string;
-  onClose: () => void;
-  onSubmit: (e: FormEvent) => void;
-  loading: boolean;
-  error: string;
-  defaultValues: Job | null;
-  livestock: string[];
-}) {
+function Modal({ title, onClose, onSubmit, loading, error, defaultValues, livestock }: { title: string; onClose: () => void; onSubmit: (e: FormEvent) => void; loading: boolean; error: string; defaultValues: Job | null; livestock: string[]; }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <form
-        onSubmit={onSubmit}
-        className="relative w-full max-w-md bg-white rounded-xl shadow-lg p-6 md:p-8 z-10 space-y-4"
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
-        >
-          <X size={20} />
-        </button>
-
+      <form onSubmit={onSubmit} className="relative w-full max-w-md bg-white rounded-xl shadow-lg p-6 md:p-8 z-10 space-y-4">
+        <button type="button" onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"><X size={20} /></button>
         <h2 className="text-2xl font-bold mb-4">{title}</h2>
-
-        <input
-          type="text"
-          name="title"
-          placeholder="Job title"
-          defaultValue={defaultValues?.title || ''}
-          className="w-full p-3 border border-gray-300 rounded-md text-black"
-          required
-        />
-
-        <textarea
-          name="description"
-          placeholder="Job description"
-          defaultValue={defaultValues?.description || ''}
-          className="w-full p-3 border border-gray-300 rounded-md resize-none text-black"
-          rows={4}
-          required
-        />
-
-        <input
-          type="text"
-          name="location"
-          placeholder="Location"
-          defaultValue={defaultValues?.location || ''}
-          className="w-full p-3 border border-gray-300 rounded-md text-black"
-          required
-        />
-
-        <select
-          name="animal"
-          defaultValue={defaultValues?.animal || ''}
-          className="w-full p-3 border border-gray-300 rounded-md text-black"
-          required
-        >
-          <option value="" disabled>
-            Select animal type
-          </option>
-          {livestock.map((animalType) => (
-            <option key={animalType} value={animalType}>
-              {animalType}
-            </option>
-          ))}
+        <input type="text" name="title" placeholder="Job title" defaultValue={defaultValues?.title || ''} className="w-full p-3 border border-gray-300 rounded-md text-black" required />
+        <textarea name="description" placeholder="Job description" defaultValue={defaultValues?.description || ''} className="w-full p-3 border border-gray-300 rounded-md resize-none text-black" rows={4} required />
+        <input type="text" name="location" placeholder="Location" defaultValue={defaultValues?.location || ''} className="w-full p-3 border border-gray-300 rounded-md text-black" required />
+        <select name="animal" defaultValue={defaultValues?.animal || ''} className="w-full p-3 border border-gray-300 rounded-md text-black" required>
+          <option value="" disabled>Select animal type</option>
+          {livestock.map((animalType) => (<option key={animalType} value={animalType}>{animalType}</option>))}
         </select>
-
-        <input
-          type="text"
-          name="contact"
-          placeholder="Contact info"
-          defaultValue={defaultValues?.contact || ''}
-          className="w-full p-3 border border-gray-300 rounded-md text-black"
-          required
-        />
-
+        <input type="text" name="contact" placeholder="Contact info" defaultValue={defaultValues?.contact || ''} className="w-full p-3 border border-gray-300 rounded-md text-black" required />
         {error && <p className="text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-amber-600 text-white p-3 rounded-md font-semibold hover:bg-amber-700 transition"
-        >
+        <button type="submit" disabled={loading} className="w-full bg-amber-600 text-white p-3 rounded-md font-semibold hover:bg-amber-700 transition">
           {loading ? <Loader2 size={20} className="mx-auto animate-spin" /> : 'Submit'}
         </button>
       </form>
@@ -601,25 +471,15 @@ function Modal({
   );
 }
 
-// Combined modal for completing a job and rating the vet
-function CompleteAndRateModal({
-  job,
-  onClose,
-  onComplete,
-  loading,
-}: {
-  job: Job | null;
-  onClose: () => void;
-  onComplete: (rating: number | null, comment: string) => Promise<boolean>;
-  loading: boolean;
-}) {
+function CompleteAndRateModal({ job, onClose, onComplete, loading }: { job: Job | null; onClose: () => void; onComplete: (job: Job, rating: number | null, comment: string) => Promise<boolean>; loading: boolean; }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (!job) return null;
 
-  const hasVet = !!job.vet;
+  // --- CHANGE #4: Check for 'job.assignedTo' to determine if the rating section should be shown.
+  const hasVet = !!job.assignedTo;
 
   const handleConfirm = async () => {
     if (hasVet && rating === 0) {
@@ -627,6 +487,7 @@ function CompleteAndRateModal({
       return;
     }
     setSubmitting(true);
+    // The onComplete function now correctly receives the job object
     const success = await onComplete(job, hasVet ? rating : null, comment);
     setSubmitting(false);
     if (success) {
@@ -638,48 +499,22 @@ function CompleteAndRateModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-md bg-white rounded-xl shadow-lg p-6 md:p-8 z-10">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
-          disabled={loading || submitting}
-        >
-          <X size={20} />
-        </button>
-
+        <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-gray-700" disabled={loading || submitting}><X size={20} /></button>
         <h3 className="text-2xl font-bold mb-4">Mark Job as Completed</h3>
-
-        <p className="mb-4 text-gray-700">
-          Are you sure you want to mark the job "<span className="font-semibold">{job.title}</span>" as completed?
-        </p>
-
+        <p className="mb-4 text-gray-700">Are you sure you want to mark the job "<span className="font-semibold">{job.title}</span>" as completed?</p>
+        
+        {/* The condition and data access are updated to use 'assignedTo' */}
         {hasVet && (
           <>
-            <h4 className="font-semibold mb-2">Rate Vet: {job.vet.name}</h4>
+            <h4 className="font-semibold mb-2">Rate Vet: {job.assignedTo?.name}</h4>
             <StarRating rating={rating} setRating={setRating} />
-            <textarea
-              placeholder="Leave a comment (optional)"
-              className="w-full mt-3 p-3 border border-gray-300 rounded-md resize-none text-black"
-              rows={4}
-              value={comment}
-              onChange={e => setComment(e.target.value)}
-              disabled={loading || submitting}
-            />
+            <textarea placeholder="Leave a comment (optional)" className="w-full mt-3 p-3 border border-gray-300 rounded-md resize-none text-black" rows={4} value={comment} onChange={e => setComment(e.target.value)} disabled={loading || submitting} />
           </>
         )}
 
         <div className="flex justify-end gap-4 mt-6">
-          <button
-            onClick={onClose}
-            className="px-5 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
-            disabled={loading || submitting}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleConfirm}
-            className="px-6 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 flex items-center gap-2"
-            disabled={loading || submitting || (hasVet && rating === 0)}
-          >
+          <button onClick={onClose} className="px-5 py-2 border rounded-md text-gray-700 hover:bg-gray-100" disabled={loading || submitting}>Cancel</button>
+          <button onClick={handleConfirm} className="px-6 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 flex items-center gap-2" disabled={loading || submitting || (hasVet && rating === 0)}>
             {(loading || submitting) && <Loader2 size={16} className="animate-spin" />}
             Confirm
           </button>
