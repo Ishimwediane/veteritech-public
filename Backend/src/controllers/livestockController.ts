@@ -93,3 +93,24 @@ export const deleteLivestock = async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: err.message });
   }
 }; 
+
+export const getMyLivestock = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    // Ensure user is authenticated and is a farmer
+    if (!user || user.role !== 'farmer') {
+      return res.status(403).json({ success: false, message: 'Only farmers can view their livestock' });
+    }
+
+    // Find all livestock where farmerId matches the logged-in user's id
+    const livestock = await Livestock.findAll({
+      where: { farmerId: user.id }, // This is the key change
+      order: [['createdAt', 'DESC']],
+      include: [{ model: Users, as: 'farmer', attributes: ['id', 'name', 'email'] }]
+    });
+
+    res.status(200).json({ success: true, livestock });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
