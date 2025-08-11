@@ -19,15 +19,20 @@ function formatJob(job: any) {
   return plain;
 }
 
+// In: src/controllers/jobController.ts
+
 export const createJob = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     if (!user || (user.role !== 'farmer' && user.role !== 'admin')) {
       return res.status(403).json({ success: false, message: 'Only farmers or admins can post jobs' });
     }
-    const { title, description, location, contact, animal } = req.body;
+    
+    // Deconstruct all possible fields from the body
+    const { title, description, location, contact, animal, assignedToVetId } = req.body;
+
     if (!title || !description || !location || !contact || !animal) {
-      return res.status(400).json({ success: false, message: 'All fields are required' });
+      return res.status(400).json({ success: false, message: 'All required job fields must be provided' });
     }
     
     const jobData: any = {
@@ -37,16 +42,27 @@ export const createJob = async (req: Request, res: Response) => {
       contact,
       animal,
       postedBy: user.id,
-      isPrivate: false,
-      status: 'pending'
     };
 
-    // Pending jobs are always public and unassigned
+    // --- NEW LOGIC: Check if we are assigning immediately ---
+    if (assignedToVetId) {
+        // If a vet ID is provided, create the job as 'assigned' and private
+        jobData.assignedTo = assignedToVetId;
+        jobData.status = 'assigned';
+        jobData.isPrivate = true;
+    } else {
+        // Otherwise, create it as a public, pending job
+        jobData.status = 'pending';
+        jobData.isPrivate = false;
+    }
+    // --- END OF NEW LOGIC ---
 
     const job = await jobService.create(jobData);
-    const jobWithUser = await jobService.getByIdWithUser(job.id);
-    res.status(201).json({ success: true, job: formatJob(jobWithUser) });
+    const jobWithDetails = await jobService.getByIdWithUser(job.id);
+    
+    res.status(201).json({ success: true, job: formatJob(jobWithDetails) });
   } catch (err: any) {
+    console.error("Error in createJob:", err); // Good for debugging
     res.status(500).json({ success: false, message: err.message });
   }
 };
