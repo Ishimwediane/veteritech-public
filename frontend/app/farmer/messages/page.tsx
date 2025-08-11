@@ -609,7 +609,7 @@ const handleAssignJob = async (isCreating: boolean, data: typeof newJobData | st
             }
 
             await axios.post(
-                `https://veteritech.onrender.com/jobs/${jobIdToAssign}/assign-vet`, 
+                `https://veteritech.onrender.com/jobs/jobs/${jobIdToAssign}/assign-vet`, 
                 { vetId: activeVet.id }, // Send vetId in the body
                 { headers: { Authorization: `Bearer ${token}` } }
             );
