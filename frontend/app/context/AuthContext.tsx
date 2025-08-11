@@ -79,7 +79,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem('authToken', token);
 
     switch (userDataFromApi.role) {
-      case 'farmer': router.push('/farmer/dashboard'); break;
+      case 'farmer': router.push('/farmer/postjob'); break;
       case 'veterinarian': router.push('/veterinarian/dashboard'); break;
       case 'admin': router.push('/adminDashboard/admin'); break;
       default: router.push('/');
