@@ -28,13 +28,22 @@ interface UserReport {
   id: number; reason: string; description?: string; status: 'pending' | 'resolved' | 'dismissed'; createdAt: string; reporter: { id: number; name: string; }; reportedUser: { id: number; name: string; };
 }
 interface ParsedCVData {
-  bio?: string; summary?: string; skills?: string[]; experience?: { title: string; company: string; startDate: string; endDate: string; description: string; }[]; education?: { degree: string; institution: string; year: string; }[]; certificates?: { name: string; issuer: string; year: string; }[]; parsedData?: ParsedCVData;
+  bio?: string; summary?: string; skills?: string[]; experience?: { title: string; company: string; startDate: string; endDate: string; description: string; }[]; education?: { degree: string; institution: string; year: string; }[]; certificates?: { name: string; issuer: string; year: string; }[];
 }
 interface CV {
   id: number; fileUrl: string; parsedData?: ParsedCVData;
 }
 interface Veterinarian {
-  id: number; name: string; email: string; role: string; isActive?: boolean; isVerified?: boolean; specialization?: string; availability?: string; avgRating?: number; ratings?: VetRating[]; assignedJobs?: Job[]; reports?: UserReport[]; cv?: CV | null;
+  id: number; name: string; email: string; role: 'veterinarian'; isActive?: boolean; isVerified?: boolean; specialization?: string; availability?: string; avgRating?: number; ratings?: VetRating[]; assignedJobs?: Job[]; reports?: UserReport[]; cv?: CV | null;
+}
+
+// --- MODAL COMPONENT PROPS ---
+interface ModalProps {
+  vet: Veterinarian;
+}
+interface RatingsModalProps extends ModalProps {
+  renderStars: (rating: number) => React.ReactElement[];
+
 }
 
 // --- MAIN COMPONENT ---
@@ -48,138 +57,147 @@ export default function VeterinariansPage() {
 
   const [selectedVet, setSelectedVet] = useState<Veterinarian | null>(null);
   const [modalType, setModalType] = useState<'ratings' | 'jobs' | 'reports' | 'cv' | 'edit' | null>(null);
+  
   const [isAddMode, setIsAddMode] = useState(false);
   const [editVet, setEditVet] = useState<Partial<Veterinarian> | null>(null);
   const [password, setPassword] = useState('');
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState('');
   const [editSuccess, setEditSuccess] = useState('');
+  
   const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
   const [errorModalMessage, setErrorModalMessage] = useState<string | null>(null);
-  
-  // NEW: State to manage the delete confirmation modal
   const [vetToDelete, setVetToDelete] = useState<Veterinarian | null>(null);
-
 
   const baseUrl = 'https://veteritech.onrender.com';
 
   const fetchVeterinarians = async () => {
     try {
-        setLoading(true);
-        setError('');
-        const token = localStorage.getItem('authToken');
-        if (!token) {
-          setError('⚠️ You must be logged in as an admin to view this page.');
-          setLoading(false);
-          return;
-        }
-  
-        const [usersResponse, jobsResponse, reportsResponse] = await Promise.all([
-          fetch(`${baseUrl}/users/users`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${baseUrl}/jobs/admin/jobs`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${baseUrl}/users/admin/userreports`, { headers: { Authorization: `Bearer ${token}` } }),
-        ]);
-        
-        const usersResult = await usersResponse.json();
-        if (!usersResponse.ok || !usersResult.success) throw new Error(usersResult.message || 'Failed to fetch users');
-        const allUsers: any[] = usersResult.data.users || usersResult.data;
-        
-        const vets: Veterinarian[] = allUsers.filter((user) => user.role === 'veterinarian');
-  
-        const jobsResult = await jobsResponse.json();
-        const reportsResult = await reportsResponse.json();
-        const allJobs: Job[] = jobsResult?.jobs ?? [];
-        const allReports: UserReport[] = reportsResult?.reports ?? [];
-        
-        const vetDetailPromises = vets.map(vet => {
-          return Promise.allSettled([
+      setLoading(true);
+      setError('');
+      const token = localStorage.getItem('authToken');
+      if (!token) {
+        setError('⚠️ You must be logged in as an admin to view this page.');
+        setLoading(false);
+        return;
+      }
+
+      const [usersResponse, jobsResponse, reportsResponse] = await Promise.all([
+        fetch(`${baseUrl}/users/users`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${baseUrl}/jobs/admin/jobs`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${baseUrl}/users/admin/userreports`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      
+      const usersResult = await usersResponse.json();
+      if (!usersResponse.ok || !usersResult.success) throw new Error(usersResult.message || 'Failed to fetch users');
+      const allUsers: any[] = usersResult.data.users || usersResult.data;
+      
+      const vets: Veterinarian[] = allUsers.filter((user) => user.role === 'veterinarian');
+
+      const jobsResult = await jobsResponse.json();
+      const reportsResult = await reportsResponse.json();
+      const allJobs: Job[] = jobsResult?.jobs ?? [];
+      const allReports: UserReport[] = reportsResult?.reports ?? [];
+      
+      const vetsWithDetails = await Promise.all(
+        vets.map(async (vet) => {
+          const [ratingsResult, avgResult, cvResult] = await Promise.allSettled([
             fetch(`${baseUrl}/vets/${vet.id}/ratings`, { headers: { Authorization: `Bearer ${token}` } }),
             fetch(`${baseUrl}/vets/${vet.id}/ratings/average`, { headers: { Authorization: `Bearer ${token}` } }),
             fetch(`${baseUrl}/cv/user/${vet.id}/cv`, { headers: { Authorization: `Bearer ${token}` } })
           ]);
-        });
   
-        const allVetDetailResults = await Promise.all(vetDetailPromises);
-  
-        const vetsWithDetails = await Promise.all(allVetDetailResults.map(async (resultSet, index) => {
-          const vet = vets[index];
-          let ratings: VetRating[] = [], avgRating = 0, cv: CV | null = null;
-  
-          const [ratingsResult, avgResult, cvResult] = resultSet;
+          let ratings: VetRating[] = [];
+          let avgRating = 0;
+          let cv: CV | null = null;
   
           if (ratingsResult.status === 'fulfilled' && ratingsResult.value.ok) {
             const data = await ratingsResult.value.json();
             ratings = data.success ? data.ratings : [];
           }
-  
           if (avgResult.status === 'fulfilled' && avgResult.value.ok) {
             const data = await avgResult.value.json();
             avgRating = data.success ? data.avgRating : 0;
           }
-  
           if (cvResult.status === 'fulfilled' && cvResult.value.ok) {
             const data = await cvResult.value.json();
             cv = data.success ? data.data : null;
           }
           
-          return { ...vet, ratings, avgRating, cv };
-        }));
-        
-        const finalVetsData = vetsWithDetails.map(vet => ({
-          ...vet,
-          assignedJobs: allJobs.filter(job => job.assignedTo?.id === vet.id),
-          reports: allReports.filter(report => report.reportedUser.id === vet.id),
-        }));
-        
-        setVeterinarians(finalVetsData);
-      } catch (err: any) {
-        console.error("Failed to fetch data:", err);
-        setError(err.message || '❌ Failed to load veterinarian data.');
-      } finally {
-        setLoading(false);
-      }
+          return { 
+            ...vet, 
+            ratings, 
+            avgRating, 
+            cv,
+            assignedJobs: allJobs.filter(job => job.assignedTo?.id === vet.id),
+            reports: allReports.filter(report => report.reportedUser.id === vet.id),
+          };
+        })
+      );
+      
+      setVeterinarians(vetsWithDetails);
+    } catch (err: any) {
+      console.error("Failed to fetch data:", err);
+      setError(err.message || '❌ Failed to load veterinarian data.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     fetchVeterinarians();
   }, []);
-  
+
+  const closeModal = () => {
+    setModalType(null);
+    setSelectedVet(null);
+    setEditVet(null);
+    setEditError('');
+    setEditSuccess('');
+    setPassword('');
+  };
+
   const openAddModal = () => {
     setIsAddMode(true);
     setEditVet({ name: '', email: '', role: 'veterinarian', isActive: true, isVerified: false, specialization: '', availability: '' });
-    setPassword('');
-    setEditError('');
-    setEditSuccess('');
     setModalType('edit');
   };
   
   const openEditModal = (vet: Veterinarian) => {
     setIsAddMode(false);
     setEditVet(vet);
-    setPassword('');
-    setEditError('');
-    setEditSuccess('');
     setModalType('edit');
   };
 
   const handleEditVet = async () => {
     if (!editVet) return;
-    const payload: any = { name: editVet.name, email: editVet.email, role: editVet.role, isActive: editVet.isActive, isVerified: editVet.isVerified, specialization: editVet.specialization, availability: editVet.availability };
+    const payload: any = { 
+        name: editVet.name, 
+        email: editVet.email, 
+        role: 'veterinarian', // Ensure role is always vet
+        isActive: editVet.isActive, 
+        isVerified: editVet.isVerified, 
+        specialization: editVet.specialization, 
+        availability: editVet.availability 
+    };
     if (password) payload.password = password;
+
     setEditLoading(true);
     setEditError('');
     setEditSuccess('');
     try {
       const token = localStorage.getItem('authToken');
-      const url = isAddMode ? `${baseUrl}/users/admin/users` : `${baseUrl}/users/users/${editVet.id}`;
+      // Use a consistent endpoint for creating/updating users
+      const url = isAddMode ? `${baseUrl}/users/admin/users` : `${baseUrl}/users/admin/users/${editVet.id}`;
       const method = isAddMode ? 'POST' : 'PUT';
       const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || 'Failed to save veterinarian');
+      
       setEditSuccess(isAddMode ? 'Veterinarian added successfully!' : 'Veterinarian updated successfully!');
-      fetchVeterinarians();
-      setTimeout(() => { closeModal(); setEditSuccess(''); }, 1500);
+      await fetchVeterinarians(); // Use await to ensure data is fresh before closing
+      setTimeout(() => closeModal(), 1500);
     } catch (err: any) {
       setEditError(err.message);
     } finally {
@@ -187,13 +205,11 @@ export default function VeterinariansPage() {
     }
   };
 
-  // MODIFIED: This function now just opens the confirmation modal
   const handleDeleteVet = (vet: Veterinarian) => {
     setMenuOpenId(null);
     setVetToDelete(vet);
   };
 
-  // NEW: This function handles the actual deletion after confirmation
   const handleConfirmDelete = async () => {
     if (!vetToDelete) return;
     setActionLoadingId(vetToDelete.id);
@@ -202,15 +218,14 @@ export default function VeterinariansPage() {
       const response = await fetch(`${baseUrl}/users/users/${vetToDelete.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || 'Failed to delete veterinarian');
-      fetchVeterinarians();
+      await fetchVeterinarians();
     } catch (err: any) {
       setErrorModalMessage(err.message);
     } finally {
       setActionLoadingId(null);
-      setVetToDelete(null); // Close the confirmation modal
+      setVetToDelete(null);
     }
   };
-
 
   const handleToggleStatus = async (id: number, isActive: boolean) => {
     setActionLoadingId(id);
@@ -220,7 +235,7 @@ export default function VeterinariansPage() {
         const response = await fetch(`${baseUrl}/users/users/${id}/${endpoint}`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}` } });
         const result = await response.json();
         if(!response.ok || !result.success) throw new Error(result.message || 'Failed to update status');
-        fetchVeterinarians();
+        await fetchVeterinarians();
     } catch (err: any) {
         setErrorModalMessage(err.message);
     } finally {
@@ -233,50 +248,41 @@ export default function VeterinariansPage() {
     setModalType(type);
   };
 
-  const closeModal = () => {
-    setSelectedVet(null);
-    setModalType(null);
-    setEditVet(null);
-  };
-  
   const filteredVeterinarians = veterinarians.filter(vet => {
     const matchesSearch = vet.name.toLowerCase().includes(search.toLowerCase()) || vet.email.toLowerCase().includes(search.toLowerCase()) || (vet.specialization && vet.specialization.toLowerCase().includes(search.toLowerCase()));
-    const matchesRating = ratingFilter === 'all' || (ratingFilter === '5' && (vet.avgRating || 0) >= 5) || (ratingFilter === '4' && (vet.avgRating || 0) >= 4 && (vet.avgRating || 0) < 5) || (ratingFilter === '3' && (vet.avgRating || 0) >= 3 && (vet.avgRating || 0) < 4) || (ratingFilter === '2' && (vet.avgRating || 0) >= 2 && (vet.avgRating || 0) < 3) || (ratingFilter === '1' && (vet.avgRating || 0) >= 1 && (vet.avgRating || 0) < 2) || (ratingFilter === '0' && (vet.avgRating || 0) === 0);
+    if (ratingFilter === 'all') return matchesSearch;
+    const ratingValue = parseFloat(ratingFilter);
+    const vetRating = vet.avgRating || 0;
+    const matchesRating = ratingFilter === '0' ? vetRating === 0 : vetRating >= ratingValue;
     return matchesSearch && matchesRating;
   });
 
-  const renderStars = (rating: number) => {
-    return Array.from({ length: 5 }, (_, i) => (
-      <Star key={i} size={16} className={`${i < Math.round(rating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-    ));
-  };
+  const renderStars = (rating: number) => Array.from({ length: 5 }, (_, i) => (
+    <Star key={i} size={16} className={`${i < Math.round(rating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+  ));
   
   return (
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
       <div className="flex-1 flex flex-col w-full">
-        {/* Top Navbar */}
-        <div className="bg-white shadow px-4 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <header className="bg-white shadow px-4 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <h2 className="text-xl lg:text-2xl font-bold text-green-900 pl-8 lg:pl-0">Veterinarians</h2>
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 w-full lg:w-auto">
             <div className="flex gap-2 w-full lg:w-auto">
               <div className="relative flex-1 lg:flex-initial">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                <input type="text" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="w-full lg:w-80 pl-10 pr-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700" />
+                <input type="text" placeholder="Search by name, email, or specialty..." value={search} onChange={e => setSearch(e.target.value)} className="w-full lg:w-80 pl-10 pr-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700" />
               </div>
               <button onClick={() => setShowFilters(!showFilters)} className="lg:hidden flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"><Filter size={16} /> Filters</button>
             </div>
             <select value={ratingFilter} onChange={e => setRatingFilter(e.target.value)} className={`px-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-              <option value="all">All Ratings</option><option value="5">5 Stars</option><option value="4">4+ Stars</option><option value="3">3+ Stars</option><option value="2">2+ Stars</option><option value="1">1+ Stars</option><option value="0">No Ratings</option>
+              <option value="all">All Ratings</option><option value="4">4+ Stars</option><option value="3">3+ Stars</option><option value="2">2+ Stars</option><option value="1">1+ Star</option><option value="0">Unrated</option>
             </select>
-            <button onClick={openAddModal} className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2">
-                <Plus size={20} /><span className="hidden sm:inline">Add Vet</span>
-            </button>
+            <button onClick={openAddModal} className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"><Plus size={20} /><span className="hidden sm:inline">Add Vet</span></button>
           </div>
-        </div>
+        </header>
 
-        {/* Content */}
-        <div className="p-4 lg:p-6 overflow-y-auto flex-1">
+        <main className="p-4 lg:p-6 overflow-y-auto flex-1">
           <div className="bg-white p-4 lg:p-6 rounded-lg">
             {loading ? <div className="flex items-center justify-center py-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div><span className="ml-3 text-gray-600">Loading veterinarians...</span></div>
              : error ? <div className="text-center py-8"><p className="text-red-600 font-medium">{error}</p></div>
@@ -290,7 +296,6 @@ export default function VeterinariansPage() {
                       {menuOpenId === vet.id && (
                         <div className="absolute right-0 mt-2 w-40 bg-white rounded-md shadow-lg py-2 z-50 border border-gray-200">
                           <button onClick={() => { setMenuOpenId(null); openEditModal(vet); }} className="block w-full text-left px-4 py-2 text-sm hover:bg-green-50 text-green-900">Edit</button>
-                          {/* MODIFIED: This button now opens the confirmation modal */}
                           <button onClick={() => handleDeleteVet(vet)} className="block w-full text-left px-4 py-2 text-sm hover:bg-red-50 text-red-700">Delete</button>
                           <button onClick={() => { setMenuOpenId(null); handleToggleStatus(vet.id, vet.isActive || false); }} disabled={actionLoadingId === vet.id} className={`block w-full text-left px-4 py-2 text-sm transition-colors duration-150 ${vet.isActive ? 'hover:bg-yellow-50 text-yellow-700' : 'hover:bg-green-50 text-green-700'}`}>
                               {actionLoadingId === vet.id ? 'Updating...' : (vet.isActive ? 'Deactivate' : 'Activate')}
@@ -320,9 +325,8 @@ export default function VeterinariansPage() {
               </div>
             )}
           </div>
-        </div>
+        </main>
         
-        {/* --- INFO MODALS --- */}
         {modalType && (
           <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-50">
             <div className="bg-white p-4 lg:p-6 rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto relative">
@@ -351,55 +355,28 @@ export default function VeterinariansPage() {
           </div>
         )}
 
-        {/* --- ERROR MODAL --- */}
         {errorModalMessage && (
           <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-[60]">
             <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md mx-auto text-center">
                 <AlertTriangle className="mx-auto h-12 w-12 text-red-400" />
                 <h3 className="mt-2 text-lg font-medium text-gray-900">An Error Occurred</h3>
                 <p className="mt-2 text-sm text-gray-600">{errorModalMessage}</p>
-                <button
-                    onClick={() => setErrorModalMessage(null)}
-                    className="mt-6 w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                >
-                    Close
-                </button>
+                <button onClick={() => setErrorModalMessage(null)} className="mt-6 w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700">Close</button>
             </div>
           </div>
         )}
         
-        {/* NEW: DELETE CONFIRMATION MODAL */}
         {vetToDelete && (
             <div className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 z-[60]">
                 <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md mx-auto">
                     <div className="text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-                            <AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" />
-                        </div>
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100"><AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" /></div>
                         <h3 className="mt-4 text-lg font-semibold text-gray-900">Delete Veterinarian</h3>
-                        <div className="mt-2">
-                            <p className="text-sm text-gray-600">
-                                Are you sure you want to delete <span className="font-bold">{vetToDelete.name}</span>? 
-                                This action is permanent and cannot be undone.
-                            </p>
-                        </div>
+                        <div className="mt-2"><p className="text-sm text-gray-600">Are you sure you want to delete <span className="font-bold">{vetToDelete.name}</span>? This action is permanent.</p></div>
                     </div>
                     <div className="mt-6 flex gap-3 justify-end">
-                        <button
-                            type="button"
-                            onClick={() => setVetToDelete(null)}
-                            className="inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleConfirmDelete}
-                            disabled={actionLoadingId === vetToDelete.id}
-                            className="inline-flex justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50"
-                        >
-                            {actionLoadingId === vetToDelete.id ? 'Deleting...' : 'Confirm Delete'}
-                        </button>
+                        <button type="button" onClick={() => setVetToDelete(null)} className="inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50">Cancel</button>
+                        <button type="button" onClick={handleConfirmDelete} disabled={actionLoadingId === vetToDelete.id} className="inline-flex justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50">{actionLoadingId === vetToDelete.id ? 'Deleting...' : 'Confirm Delete'}</button>
                     </div>
                 </div>
             </div>
@@ -409,6 +386,136 @@ export default function VeterinariansPage() {
   );
 }
 
-// --- MODAL COMPONENTS ---
-// (No changes needed in these components)
-// ... (RatingsModal, JobsModal, ReportsModal, CvModal) ...
+// --- MODAL SUB-COMPONENTS ---
+
+const RatingsModal = ({ vet, renderStars }: RatingsModalProps) => (
+  <div>
+    <h3 className="text-xl font-semibold mb-4 text-green-800">Ratings for {vet.name}</h3>
+    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+      {vet.ratings && vet.ratings.length > 0 ? (
+        vet.ratings.map(rating => (
+          <div key={rating.id} className="p-3 border rounded-lg bg-gray-50">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="font-semibold text-gray-800">{rating.farmer.name}</p>
+                <p className="text-xs text-gray-500">{new Date(rating.createdAt).toLocaleDateString()}</p>
+              </div>
+              <div className="flex">{renderStars(rating.rating)}</div>
+            </div>
+            {rating.comment && <p className="mt-2 text-sm text-gray-600 italic">"{rating.comment}"</p>}
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500 text-center py-4">No ratings found for this veterinarian.</p>
+      )}
+    </div>
+  </div>
+);
+
+const JobsModal = ({ vet }: ModalProps) => (
+  <div>
+    <h3 className="text-xl font-semibold mb-4 text-green-800">Assigned Jobs for {vet.name}</h3>
+    <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+      {vet.assignedJobs && vet.assignedJobs.length > 0 ? (
+        vet.assignedJobs.map(job => (
+          <div key={job.id} className="p-3 border rounded-lg bg-gray-50">
+            <p className="font-semibold">{job.title}</p>
+            <p className="text-sm">Animal: {job.animal}</p>
+            <p className="text-sm">Status: <span className="capitalize font-medium">{job.status}</span></p>
+            <p className="text-xs text-gray-500 mt-1">Posted by: {job.postedBy.name}</p>
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500 text-center py-4">No jobs assigned to this veterinarian.</p>
+      )}
+    </div>
+  </div>
+);
+
+const ReportsModal = ({ vet }: ModalProps) => (
+  <div>
+    <h3 className="text-xl font-semibold mb-4 text-red-800">Reports Against {vet.name}</h3>
+    <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+      {vet.reports && vet.reports.length > 0 ? (
+        vet.reports.map(report => (
+          <div key={report.id} className="p-3 border border-red-200 rounded-lg bg-red-50">
+            <p className="font-semibold text-red-900">{report.reason}</p>
+            {report.description && <p className="text-sm text-red-800 mt-1">{report.description}</p>}
+            <p className="text-sm mt-2">Status: <span className="capitalize font-medium">{report.status}</span></p>
+            <p className="text-xs text-gray-500 mt-1">Reported by: {report.reporter.name} on {new Date(report.createdAt).toLocaleDateString()}</p>
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500 text-center py-4">No reports filed against this user.</p>
+      )}
+    </div>
+  </div>
+);
+
+const CvModal = ({ vet }: ModalProps) => {
+  const cvData = vet.cv?.parsedData;
+
+  if (!vet.cv || !cvData) {
+    return (
+      <div>
+        <h3 className="text-xl font-semibold mb-4 text-green-800">CV for {vet.name}</h3>
+        <p className="text-gray-500 text-center py-4">CV data is not available for this veterinarian.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-xl font-semibold text-green-800">CV for {vet.name}</h3>
+        {vet.cv.fileUrl && <a href={vet.cv.fileUrl} target="_blank" rel="noopener noreferrer" className="text-sm bg-green-600 text-white px-3 py-1 rounded-md hover:bg-green-700">View Original PDF</a>}
+      </div>
+      <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
+        {(cvData.bio || cvData.summary) && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Book size={18}/> Summary / Bio</h4>
+            <p className="text-gray-700 whitespace-pre-wrap">{cvData.bio || cvData.summary}</p>
+          </div>
+        )}
+        {cvData.skills && cvData.skills.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Star size={18}/> Skills</h4>
+            <div className="flex flex-wrap gap-2">
+              {cvData.skills.map((skill, i) => <span key={i} className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm">{skill}</span>)}
+            </div>
+          </div>
+        )}
+        {cvData.experience && cvData.experience.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Briefcase size={18}/> Experience</h4>
+            <div className="space-y-4 border-l-2 border-gray-200 pl-4">
+              {cvData.experience.map((exp, i) => (
+                <div key={i}>
+                  <p className="font-semibold text-gray-800">{exp.title} at {exp.company}</p>
+                  <p className="text-sm text-gray-500">{exp.startDate} - {exp.endDate}</p>
+                  <p className="text-sm text-gray-600 mt-1">{exp.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {cvData.education && cvData.education.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><GraduationCap size={18}/> Education</h4>
+            <div className="space-y-2">
+              {cvData.education.map((edu, i) => <p key={i} className="text-gray-700">{edu.degree}, {edu.institution} ({edu.year})</p>)}
+            </div>
+          </div>
+        )}
+        {cvData.certificates && cvData.certificates.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Award size={18}/> Certificates</h4>
+            <ul className="list-disc list-inside text-gray-700">
+              {cvData.certificates.map((cert, i) => <li key={i}>{cert.name} from {cert.issuer} ({cert.year})</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -78,12 +78,9 @@ const Sidebar = () => {
 
 // --- Main Page Component ---
 export default function AdminProfilePage() {
-    const { user, updateUser } = useAuth(); // Keep using auth for token and updating context
-    
-    // <-- CHANGED: New state to hold the complete profile data fetched specifically for this page
+    const { user, updateUser } = useAuth();
     const [profileData, setProfileData] = useState<User | null>(null);
-    const [isPageLoading, setIsPageLoading] = useState(true); // <-- CHANGED: New loading state for the page
-
+    const [isPageLoading, setIsPageLoading] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState<Partial<User> | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -94,7 +91,6 @@ export default function AdminProfilePage() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isPasswordLoading, setIsPasswordLoading] = useState(false);
   
-    // <-- CHANGED: This useEffect fetches fresh, complete data for this page only
     useEffect(() => {
         const fetchProfile = async () => {
             if (user?.token) {
@@ -103,10 +99,9 @@ export default function AdminProfilePage() {
                     const response = await axios.get(`${API_BASE_URL}/auth/profile`, {
                         headers: { 'Authorization': `Bearer ${user.token}` }
                     });
-                    // Get the user data from the correct nested path
                     const fullUserData = response.data.data.user;
                     setProfileData(fullUserData);
-                    setFormData(JSON.parse(JSON.stringify(fullUserData))); // Initialize form with correct data
+                    setFormData(JSON.parse(JSON.stringify(fullUserData)));
                 } catch (error) {
                     toast.error("Failed to load profile data.");
                 } finally {
@@ -116,12 +111,12 @@ export default function AdminProfilePage() {
         };
 
         fetchProfile();
-    }, [user?.token]); // Rerun this effect if the user token becomes available
+    }, [user?.token]);
 
-    const handleCancelEdit = () => { // <-- NEW: Function to correctly cancel an edit
+    const handleCancelEdit = () => {
         setIsEditing(false);
         if (profileData) {
-            setFormData(JSON.parse(JSON.stringify(profileData))); // Reset form to original data
+            setFormData(JSON.parse(JSON.stringify(profileData)));
         }
     };
   
@@ -137,9 +132,8 @@ export default function AdminProfilePage() {
             };
             await axios.put(`${API_BASE_URL}/auth/profile`, serverPayload, { headers: { 'Authorization': `Bearer ${user.token}` } });
             
-            // <-- CHANGED: Update both local state and the global context
             setProfileData(prevData => ({ ...prevData!, ...formData }));
-            updateUser({ ...user, ...formData }); // Update context so other pages see the change
+            updateUser({ ...user, ...formData });
 
             setIsEditing(false);
             toast.success('Profile updated successfully!', { id: toastId });
@@ -151,7 +145,6 @@ export default function AdminProfilePage() {
     };
   
     const handlePasswordChange = async (event: FormEvent) => {
-      // ... (This function remains unchanged)
       event.preventDefault();
       if (newPassword !== confirmPassword) return toast.error('Passwords do not match.');
       setIsPasswordLoading(true);
@@ -169,8 +162,10 @@ export default function AdminProfilePage() {
       }
     };
 
-    // <-- CHANGED: Updated loading state check
-    if (isPageLoading || !profileData || !user) {
+    // --- FIX START ---
+    // The check for `!formData` is added here. This prevents the component from rendering
+    // the form until `formData` has been populated by the useEffect hook.
+    if (isPageLoading || !profileData || !formData || !user) {
         return (
           <div className="flex h-screen bg-gray-100">
             <Sidebar />
@@ -178,6 +173,7 @@ export default function AdminProfilePage() {
           </div>
         );
     }
+    // --- FIX END ---
   
     return (
       <>
@@ -188,10 +184,8 @@ export default function AdminProfilePage() {
                 <header className="bg-white shadow px-4 lg:px-6 py-4 flex justify-between items-center">
                     <h2 className="text-xl lg:text-2xl font-bold text-gray-800">My Profile</h2>
                     <div className="flex items-center gap-2">
-                        {/* Use profileData for the avatar name for consistency */}
                         <img src={profileData.photoUrl || `https://ui-avatars.com/api/?name=${profileData.name}&background=2d2f16&color=fff`} alt="Avatar" className="w-10 h-10 rounded-full" />
                         <div>
-                            {/* Use profileData for display */}
                             <p className="font-semibold text-gray-800 text-sm">{profileData.name}</p>
                             <p className="text-xs text-gray-500 capitalize">{profileData.role}</p>
                         </div>
@@ -206,7 +200,6 @@ export default function AdminProfilePage() {
                                 {isEditing ? (
                                     <div className="flex gap-2">
                                         <button type="submit" disabled={isLoading} className="flex items-center gap-2 bg-[#2d2f16] text-white px-3 py-1.5 rounded-lg text-sm"><Save size={16} />{isLoading ? 'Saving...' : 'Save'}</button>
-                                        {/* <-- CHANGED: Use the new cancel handler */}
                                         <button type="button" onClick={handleCancelEdit} className="flex items-center gap-2 bg-gray-500 text-white px-3 py-1.5 rounded-lg text-sm"><XCircle size={16}/>Cancel</button>
                                     </div>
                                 ) : (
@@ -217,25 +210,25 @@ export default function AdminProfilePage() {
                                 <div>
                                     <dt className="text-sm font-medium text-gray-500 flex items-center gap-2"><UserCircle size={16}/>Full Name</dt>
                                     {isEditing ? (
+                                        // This line is now safe because the guard above ensures `formData` is not null.
                                         <input type="text" value={formData.name || ''} onChange={(e) => setFormData({...formData, name: e.target.value})} className="mt-1 w-full p-2 border rounded-md"/>
-                                    ) : ( /* <-- CHANGED: Read from profileData */ <dd className="mt-1 text-md text-gray-900">{profileData.name}</dd> )}
+                                    ) : ( <dd className="mt-1 text-md text-gray-900">{profileData.name}</dd> )}
                                 </div>
                                 <div>
                                     <dt className="text-sm font-medium text-gray-500 flex items-center gap-2"><Mail size={16}/>Email Address</dt>
-                                    {/* <-- CHANGED: Read from profileData */ }
                                     <dd className="mt-1 text-md text-gray-500">{profileData.email} (cannot be changed)</dd>
                                 </div>
                                 <div>
                                     <dt className="text-sm font-medium text-gray-500 flex items-center gap-2"><Phone size={16}/>Phone Number</dt>
                                     {isEditing ? (
+                                        // This line is also safe now.
                                         <input type="tel" value={formData.phoneNumber || ''} onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})} className="mt-1 w-full p-2 border rounded-md" placeholder="e.g., +250788123456"/>
-                                    ) : ( /* <-- CHANGED: Read from profileData */ <dd className="mt-1 text-md text-gray-900">{profileData.phoneNumber || 'Not specified'}</dd> )}
+                                    ) : ( <dd className="mt-1 text-md text-gray-900">{profileData.phoneNumber || 'Not specified'}</dd> )}
                                 </div>
                             </dl>
                         </form>
 
                         <div className="bg-white p-6 rounded-lg shadow-md">
-                            {/* ... (No changes in this section) ... */}
                             <div className="flex justify-between items-center">
                                 <div>
                                     <h3 className="text-lg font-bold text-gray-800">Account Security</h3>
