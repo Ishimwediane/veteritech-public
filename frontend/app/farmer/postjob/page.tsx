@@ -289,19 +289,7 @@ export default function HireVetPage() {
         </button>
       </section>
 
-      {/* Why hire a vet */}
-      <section className="grid gap-6 md:grid-cols-3 mb-12">
-        {[
-          ['🩺 Prevent Costly Diseases', 'Routine check‑ups detect issues early—saving animals and money.'],
-          ['📊 Boost Productivity', 'Healthy livestock gain weight faster and produce more.'],
-          ['💡 Expert Advice', 'Get tailored feeding, breeding and housing recommendations.'],
-        ].map(([title, desc]) => (
-          <div key={title} className="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
-            <h3 className="text-xl font-semibold text-gray-800 mb-2">{title}</h3>
-            <p className="text-gray-700 text-sm">{desc}</p>
-          </div>
-        ))}
-      </section>
+   
 
       {/* Jobs Section */}
       <section className="space-y-6">
@@ -340,8 +328,6 @@ export default function HireVetPage() {
                   {job.assignedTo && (
                     <div className="mt-3 p-3 bg-blue-50 rounded-md border border-blue-200">
                       <p className="font-semibold text-blue-800">Assigned Vet: {job.assignedTo.name}</p>
-                      <p className="text-sm text-blue-700">Specialization: {job.assignedTo.specialisation}</p>
-                      <p className="text-sm text-blue-700">Location: {job.assignedTo.location}</p>
                     </div>
                   )}
 

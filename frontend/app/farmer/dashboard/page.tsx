@@ -1,128 +1,181 @@
 'use client';
-import Link from 'next/link';
+import { useState, useEffect } from 'react';
+
+interface Job {
+  id: number;
+  title: string;
+  description: string;
+  status: 'pending' | 'assigned' | 'completed' | 'cancelled';
+  vetName?: string;
+  location?: string;
+  animal?: string;
+  contact?: string;
+}
+
+const STATUS_TABS = [
+  { label: 'All', value: 'all' },
+  { label: 'Pending', value: 'pending' },
+  { label: 'Assigned', value: 'assigned' },
+  { label: 'Completed', value: 'completed' },
+];
+
+const STATUS_TITLES: Record<string, string> = {
+  all: 'All Vet Jobs',
+  pending: 'Pending Vet Jobs',
+  assigned: 'Assigned Vet Jobs',
+  completed: 'Completed Vet Jobs',
+  cancelled: 'Cancelled Vet Jobs',
+};
 
 export default function FarmerHomePage() {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<'all' | Job['status']>('all');
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchJobs = async () => {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      setError('You must be logged in to view jobs.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const res = await fetch('https://veteritech.onrender.com/jobs/myjobs', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const message = data.message || `Failed to fetch jobs: ${res.status}`;
+        setError(message);
+        setJobs([]);
+        return;
+      }
+
+      const data = await res.json();
+      setJobs(data.jobs || []);
+    } catch (err) {
+      console.error('Failed to fetch jobs:', err);
+      setError('Failed to fetch jobs. Please try again later.');
+      setJobs([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchJobs();
+  }, []);
+
+  const filteredJobs =
+    selectedStatus === 'all' ? jobs : jobs.filter((job) => job.status === selectedStatus);
+
   return (
-    <section className="p-6 md:p-12 bg-gray-50 text-[#2d2f16] space-y-16">
-      {/* Hero */}
-      <header className="text-center bg-white rounded-xl shadow-md p-8">
-        <h1 className="text-4xl font-extrabold text-gray-800 mb-3">
-          Empower Your Farm with Veteri<span className="text-amber-400">Tech</span>
+    <section className="p-6 md:p-12 bg-gray-50 text-[#2d2f16] max-w-5xl mx-auto min-h-screen">
+      <header className="mb-12 text-center">
+        <h1 className="text-5xl font-extrabold text-gray-900 mb-3">
+          {STATUS_TITLES[selectedStatus]}
         </h1>
-        <p className="text-lg text-gray-700 mb-6">
-          Find vets, shop farm products, and boost productivity — all in one place.
+        <p className="text-xl text-gray-600 max-w-xl mx-auto">
+          Filter and track your veterinary jobs by status to stay organized.
         </p>
-        <div className="flex justify-center gap-4 flex-wrap">
-          <button className="bg-amber-400 text-[#2d2f16] px-6 py-2 rounded-md font-semibold hover:bg-amber-500 transition">
-            Explore Products
-          </button>
-          <Link href="/farmer/postjob">
-          <button className="border border-amber-400 text-amber-400 px-6 py-2 rounded-md font-semibold hover:bg-amber-400 hover:text-[#2d2f16] transition">
-            Post a Vet Job
-          </button>
-          
-          </Link>
-        </div>
       </header>
 
-      {/* Key Stats */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-        {[
-          ['12K+', 'Farmers Joined'],
-          ['3K+', 'Qualified Vets'],
-          ['250K+', 'Products Shipped'],
-          ['98%', 'Positive Results'],
-        ].map(([num, label]) => (
-          <div key={label} className="bg-white rounded-xl shadow p-6">
-            <p className="text-3xl font-extrabold text-amber-400">{num}</p>
-            <p className="text-sm text-gray-700">{label}</p>
-          </div>
-        ))}
-      </section>
+      {/* Horizontal navbar */}
+      <nav
+        className="flex justify-start gap-10 mb-10  pl-6 md:pl-0"
+        role="tablist"
+        aria-label="Job status filter"
+      >
+        {STATUS_TABS.map(({ label, value }) => {
+          const isSelected = selectedStatus === value;
+          return (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => setSelectedStatus(value as any)}
+              className={`relative text-lg font-medium text-gray-700 hover:text-gray-900 transition whitespace-nowrap ${
+                isSelected
+                  ? 'text-gray-900 after:absolute after:-bottom-[2px] after:left-0 after:right-0 after:h-[3px] after:bg-gray-400'
+                  : ''
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* What You Can Do */}
-      <section>
-        <h2 className="text-2xl font-bold mb-6 text-gray-800 text-center">
-          What You Can Do
-        </h2>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[
-            ['🛒 Buy Animal Products', 'Access quality feeds and vet supplies at your convenience.'],
-            ['👨‍⚕️ Hire a Veterinarian', 'Connect with trusted veterinary experts near you.'],
-            ['💬 Ask a Question', 'Get expert answers to your livestock and crop concerns.'],
-            ['🌾 Learn New Methods', 'Explore resources to boost farm productivity.'],
-            ['💼 Manage Vet Jobs', 'Track jobs, saved vets, and vet applications.'],
-            ['📈 Monitor Growth', 'Keep tabs on your farm’s health and progress.'],
-          ].map(([title, desc]) => (
-            <div key={title} className="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
-              <h3 className="text-xl font-semibold text-gray-800 mb-2">{title}</h3>
-              <p className="text-gray-700 text-sm">{desc}</p>
+      {/* Jobs List */}
+      {loading ? (
+        <p className="text-center text-amber-600 font-semibold text-lg">Loading jobs...</p>
+      ) : error ? (
+        <p className="text-center text-red-600 font-semibold text-lg">{error}</p>
+      ) : filteredJobs.length === 0 ? (
+        <p className="text-center text-gray-500 italic text-lg">No jobs found for this status.</p>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-6">
+          {filteredJobs.map((job) => (
+            <div
+              key={job.id}
+              className="relative bg-white rounded-2xl shadow-md border border-gray-200 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden p-6"
+            >
+              <span
+                className={`absolute top-3 right-3 px-3 py-1 text-xs font-semibold rounded-full shadow-sm ${
+                  job.status === 'completed'
+                    ? 'bg-green-100 text-green-800'
+                    : job.status === 'pending'
+                    ? 'bg-yellow-100 text-yellow-800'
+                    : job.status === 'cancelled'
+                    ? 'bg-red-100 text-red-800'
+                    : 'bg-blue-100 text-blue-800'
+                }`}
+              >
+                {job.status}
+              </span>
+
+              <h3 className="text-2xl font-semibold text-gray-900 mb-3">{job.title}</h3>
+              <p className="text-gray-700 mb-5 leading-relaxed">{job.description}</p>
+
+              {/* Optional details if available */}
+              {(job.location || job.animal || job.contact) && (
+                <div className="space-y-1 text-sm text-gray-700 mt-2">
+                  {job.location && (
+                    <p>
+                      📍 <span className="font-medium">{job.location}</span>
+                    </p>
+                  )}
+                  {job.animal && (
+                    <p>
+                      🐄 <span className="font-medium">{job.animal}</span>
+                    </p>
+                  )}
+                  {job.contact && (
+                    <p>
+                      📞 <span className="font-medium">{job.contact}</span>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {job.vetName && (
+                <div className="mt-3 p-3 bg-blue-50 rounded-md border border-blue-200">
+                  <p className="font-semibold text-blue-800">Assigned Vet: {job.vetName}</p>
+                </div>
+              )}
             </div>
           ))}
         </div>
-      </section>
-
-      {/* Testimonials */}
-
-      {/* Latest Guides */}
-      <section>
-        <h2 className="text-2xl font-bold mb-6 text-gray-800 text-center">
-          Latest Guides & Tips
-        </h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            ['Boost Calf Immunity in 3 Steps', '/blog/calf‑immunity'],
-            ['Choosing the Right Feed', '/blog/feed‑guide'],
-            ['Prevent Common Goat Diseases', '/blog/goat‑diseases'],
-          ].map(([title, href]) => (
-            <a
-              key={href}
-              href={href}
-              className="bg-white p-6 rounded-xl shadow hover:shadow-lg transition block"
-            >
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">{title}</h3>
-              <p className="text-gray-600 text-sm">
-                Practical tips from our veterinary experts. Read more →
-              </p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-
-      {/* FAQ */}
-      <section className="bg-white rounded-xl shadow p-6">
-        <h2 className="text-2xl font-bold mb-4 text-gray-800 text-center">Frequently Asked Questions</h2>
-        <div className="space-y-4">
-          {[
-            ['Is VeteriTech free for farmers?', 'Yes! Browsing products, posting jobs, and accessing resources are free.'],
-            ['How do I pay for products?', 'We support mobile money, credit/debit cards, and cash on delivery in selected regions.'],
-            ['Are the vets verified?', 'All vets are licensed and vetted by our quality‑assurance team before appearing on the platform.'],
-          ].map(([q, a]) => (
-            <details key={q} className="group">
-              <summary className="cursor-pointer font-medium text-gray-800 group-open:text-amber-600">
-                {q}
-              </summary>
-              <p className="mt-2 text-gray-700 text-sm">{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* Newsletter CTA */}
-      <section className="text-center">
-        <h2 className="text-2xl font-bold text-gray-800 mb-3">
-          Stay updated with farming tips & exclusive deals
-        </h2>
-        <form className="flex justify-center gap-2 flex-wrap">
-          <input
-            type="email"
-            placeholder="Your email address"
-            className="px-4 py-2 rounded-l-md border border-amber-400 placeholder-gray-500 focus:outline-none"
-          />
-          
-        </form>
-      </section>
+      )}
     </section>
   );
 }
