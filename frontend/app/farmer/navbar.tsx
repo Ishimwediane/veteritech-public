@@ -50,7 +50,7 @@ export default function Header() {
           <Link href="/farmer/postjob" className="hover:text-amber-400">Post Job</Link>
           <Link href="/farmer/products" className="hover:text-amber-400">Products</Link>
           <Link href="/farmer/allVet" className="hover:text-amber-400">Vets</Link>
-          {/* <Link href="/blogs" className="hover:text-amber-400">Reports</Link> */}
+          <Link href="/farmer/reports" className="hover:text-amber-400">Reports</Link>
           <Link href="/farmer/messages" className="hover:text-amber-400">Chats</Link>
           <Link href="/farmer/livestock" className="hover:text-amber-400">My Farming</Link>
 
@@ -65,14 +65,14 @@ export default function Header() {
                   className="flex items-center gap-2 text-amber-400 hover:text-white transition"
                 >
                   <FaUserCircle size={28} className="text-white" />
-                  <span className="hidden sm:inline text-sm font-semibold">Hi, {user?.name?.split(' ')[0]}!</span>
+                  <span className="hidden sm:inline text-sm font-semibold"></span>
                 </button>
 
                 {showDropdown && (
                   <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-2 z-[99999]">
                    
-                    <Link href="/farmer/cartt" className="block px-4 py-2 text-gray-800 hover:bg-gray-100">
-              My Cart
+                    <Link href="/farmer/profile" className="block px-4 py-2 text-gray-800 hover:bg-gray-100">
+                  View Profile
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-xs font-bold rounded-full flex items-center justify-center">
                   {cartCount}

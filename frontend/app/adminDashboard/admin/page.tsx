@@ -458,7 +458,7 @@ export default function AdminDashboard() {
 
           {/* Testimony Modal */}
           {testimonyModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center  p-4">
               <form onSubmit={handleTestimonySubmit} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h4 className="font-bold mb-4 text-lg">{testimonyEditMode ? "Edit" : "Add"} Testimony</h4>
                 <input 
@@ -497,7 +497,7 @@ export default function AdminDashboard() {
 
           {/* FAQ Modal */}
           {faqModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
               <form onSubmit={handleFaqSubmit} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h4 className="font-bold mb-4 text-lg">{faqEditMode ? "Edit" : "Add"} FAQ</h4>
                 <input 
@@ -536,7 +536,7 @@ export default function AdminDashboard() {
 
           {/* Team Modal */}
           {teamModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0  flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
               <form onSubmit={handleTeamSubmit} className="bg-white p-4 lg:p-6 rounded-lg shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h4 className="font-bold mb-4 text-lg">{teamEditMode ? "Edit" : "Add"} Team Member</h4>
                 <input 

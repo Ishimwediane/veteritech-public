@@ -19,7 +19,6 @@ interface Job {
     name: string;
     email: string;
   };
-  // FIX #1: Add the optional `assignedTo` property to prevent type errors in JSX.
   assignedTo?: {
     id: number;
     name: string;
@@ -28,7 +27,7 @@ interface Job {
 }
 
 export default function AdminJobsPage() {
-  const [jobs, setJobs] = useState<Job[]>([]); // It's good practice to type your state
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -39,19 +38,20 @@ export default function AdminJobsPage() {
 
   const [modalType, setModalType] = useState<'edit' | 'assign' | 'confirm' | null>(null);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-
   const [isAddMode, setIsAddMode] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
   
-  const [allVets, setAllVets] = useState<any[]>([]); // Consider creating a Vet interface
+  const [allVets, setAllVets] = useState<any[]>([]);
   const [selectedVetId, setSelectedVetId] = useState('');
   const [selectedVetName, setSelectedVetName] = useState('');
   const [assignLoading, setAssignLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
-  // FIX #2: Explicitly type the state to clarify it can be a number or null.
   const [adminUserId, setAdminUserId] = useState<number | null>(null);
+  
+  const [jobToDelete, setJobToDelete] = useState<Job | null>(null);
   
   const baseUrl = 'https://veteritech.onrender.com';
 
@@ -94,21 +94,13 @@ export default function AdminJobsPage() {
     fetchJobs();
   }, []);
 
-  // Correctly define the type for the 'type' parameter
   type ModalTypeParam = 'edit' | 'assign';
 
   const openModal = (type: ModalTypeParam, job: Job | null = null) => {
     if (type === 'edit') {
       setIsAddMode(!job);
       setSelectedJob(job || { 
-        id: 0, 
-        title: '', 
-        description: '', 
-        location: '', 
-        contact: '', 
-        animal: '', 
-        status: 'pending', 
-        // FIX #3: Provide a fallback of 0 for adminUserId to satisfy the 'number' type.
+        id: 0, title: '', description: '', location: '', contact: '', animal: '', status: 'pending', 
         postedBy: { id: adminUserId || 0, name: 'Admin', email: '' } 
       });
     } else if (type === 'assign') {
@@ -127,6 +119,7 @@ export default function AdminJobsPage() {
     setMenuOpenId(null);
     setSelectedVetId('');
     setSelectedVetName('');
+    setJobToDelete(null); // Ensure delete modal also closes
   };
   
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -158,11 +151,18 @@ export default function AdminJobsPage() {
     }
   };
 
-  const handleDeleteJob = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this job?')) return;
+  const handleDeleteJob = (job: Job) => {
+    setMenuOpenId(null);
+    setJobToDelete(job);
+  };
+  
+  const handleConfirmDelete = async () => {
+    if (!jobToDelete) return;
+
+    setDeleteLoading(true);
     try {
       const token = localStorage.getItem('authToken');
-      const res = await fetch(`${baseUrl}/jobs/jobs/${id}`, {
+      const res = await fetch(`${baseUrl}/jobs/jobs/${jobToDelete.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -175,7 +175,8 @@ export default function AdminJobsPage() {
     } catch (err) {
       toast.error((err as Error).message || 'Failed to delete job');
     } finally {
-      setMenuOpenId(null);
+      setDeleteLoading(false);
+      setJobToDelete(null); // Close the modal
     }
   };
 
@@ -262,7 +263,7 @@ export default function AdminJobsPage() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
       <div className="flex-1 flex flex-col w-full">
-        {/* Top Navbar with Harassment Report Title */}
+        {/* Top Navbar */}
         <div className="bg-white shadow px-4 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-center gap-3 pl-8 lg:pl-0">
             <AlertTriangle className="text-green-700" size={28} />
@@ -272,101 +273,42 @@ export default function AdminJobsPage() {
             <div className="flex gap-2 w-full lg:w-auto">
                 <div className="relative flex-1 lg:flex-initial">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                    <input 
-                      type="text" 
-                      placeholder="Search title, animal..." 
-                      value={search} 
-                      onChange={e => setSearch(e.target.value)} 
-                      className="w-full lg:w-64 pl-10 pr-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700" 
-                    />
+                    <input type="text" placeholder="Search title, animal..." value={search} onChange={e => setSearch(e.target.value)} className="w-full lg:w-64 pl-10 pr-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700" />
                 </div>
-                <button 
-                  onClick={() => setShowFilters(!showFilters)} 
-                  className="lg:hidden flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
-                >
-                  <Filter size={16} /> Filters
-                </button>
+                <button onClick={() => setShowFilters(!showFilters)} className="lg:hidden flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"> <Filter size={16} /> Filters </button>
             </div>
             <div className={`flex flex-col sm:flex-row gap-3 ${showFilters ? 'flex' : 'hidden lg:flex'}`}>
-                <select 
-                  value={statusFilter} 
-                  onChange={e => setStatusFilter(e.target.value)} 
-                  className="px-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700"
-                >
-                    <option value="all">All Statuses</option>
-                    <option value="pending">Pending</option>
-                    <option value="assigned">Assigned</option>
-                    <option value="completed">Completed</option>
+                <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-4 py-2 border rounded-lg text-green-900 focus:outline-none focus:ring-2 focus:ring-green-700">
+                    <option value="all">All Statuses</option> <option value="pending">Pending</option> <option value="assigned">Assigned</option> <option value="completed">Completed</option>
                 </select>
                 <label className="flex items-center gap-2 px-4 py-2 border rounded-lg cursor-pointer bg-white hover:bg-gray-50">
-                  <input 
-                    type="checkbox" 
-                    checked={showMyJobs} 
-                    onChange={e => setShowMyJobs(e.target.checked)} 
-                    className="h-4 w-4 rounded" 
-                  /> 
-                  <span className="text-sm font-medium text-green-900">My Posts Only</span>
+                  <input type="checkbox" checked={showMyJobs} onChange={e => setShowMyJobs(e.target.checked)} className="h-4 w-4 rounded" /> <span className="text-sm font-medium text-green-900">My Posts Only</span>
                 </label>
             </div>
-            <button 
-              onClick={() => openModal('edit')} 
-              className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
-            >
-              <Plus size={20} />
-              <span className="hidden sm:inline">Post Job</span>
-            </button>
+            <button onClick={() => openModal('edit')} className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"> <Plus size={20} /> <span className="hidden sm:inline">Post Job</span> </button>
           </div>
         </div>
 
         {/* Content */}
         <div className="p-4 lg:p-6 overflow-y-auto flex-1">
           <div className="bg-white p-4 lg:p-6 rounded-lg min-h-[300px]">
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-                <span className="ml-3 text-gray-600">Loading jobs...</span>
-              </div>
-            ) : error ? (
-              <div className="text-center py-8">
-                <p className="text-red-600 font-medium">{error}</p>
-              </div>
-            ) : filteredJobs.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-gray-600">No jobs found matching your criteria.</p>
-              </div>
+            {loading ? ( <div className="flex items-center justify-center py-8"> <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div><span className="ml-3 text-gray-600">Loading jobs...</span></div>
+            ) : error ? ( <div className="text-center py-8"><p className="text-red-600 font-medium">{error}</p></div>
+            ) : filteredJobs.length === 0 ? ( <div className="text-center py-8"><p className="text-gray-600">No jobs found matching your criteria.</p></div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
                 {filteredJobs.map((job) => (
                   <div key={job.id} className="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-200 border border-gray-200 p-4 lg:p-5 flex flex-col relative">
                     <div className="absolute top-2 right-2 z-10">
-                      <button 
-                        onClick={() => setMenuOpenId(menuOpenId === job.id ? null : job.id)} 
-                        className="p-1 rounded-full hover:bg-green-100 text-green-700" 
-                        title="Options"
-                      >
-                        <MoreVertical size={20} />
-                      </button>
+                      <button onClick={() => setMenuOpenId(menuOpenId === job.id ? null : job.id)} className="p-1 rounded-full hover:bg-green-100 text-green-700" title="Options"> <MoreVertical size={20} /> </button>
                       {menuOpenId === job.id && (
                         <div className="absolute right-0 mt-2 w-36 bg-white rounded-md shadow-lg py-2 z-50 border border-gray-200">
-                          <button 
-                            onClick={() => { setMenuOpenId(null); openModal('edit', job); }} 
-                            className="block w-full text-left px-4 py-2 text-sm hover:bg-green-50 text-green-900"
-                          >
-                            Edit
-                          </button>
-                          <button 
-                            onClick={() => { setMenuOpenId(null); handleDeleteJob(job.id); }} 
-                            className="block w-full text-left px-4 py-2 text-sm hover:bg-red-50 text-red-700"
-                          >
-                            Delete
-                          </button>
+                          <button onClick={() => { setMenuOpenId(null); openModal('edit', job); }} className="block w-full text-left px-4 py-2 text-sm hover:bg-green-50 text-green-900"> Edit </button>
+                          <button onClick={() => handleDeleteJob(job)} className="block w-full text-left px-4 py-2 text-sm hover:bg-red-50 text-red-700"> Delete </button>
                         </div>
                       )}
                     </div>
-                    <div className="flex justify-between items-start mb-2">
-                        <h3 className="font-bold text-green-900 text-lg pr-8">{job.title}</h3>
-                        {getStatusChip(job.status)}
-                    </div>
+                    <div className="flex justify-between items-start mb-2"> <h3 className="font-bold text-green-900 text-lg pr-8">{job.title}</h3> {getStatusChip(job.status)} </div>
                     <p className="text-gray-600 text-sm mb-3 flex-grow">{job.description}</p>
                     <div className="text-sm space-y-1 py-3 border-t border-b border-gray-100">
                         <p><span className="font-medium text-gray-500 w-20 inline-block">Animal:</span> {job.animal}</p>
@@ -377,14 +319,7 @@ export default function AdminJobsPage() {
                         <p>Posted by: {job.postedBy.name}</p>
                         {job.assignedTo && <p>Assigned to: {job.assignedTo.name}</p>}
                     </div>
-                    {job.status === 'pending' && (
-                        <button 
-                          onClick={() => openModal('assign', job)} 
-                          className="mt-4 w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 flex items-center justify-center gap-2 text-sm font-semibold"
-                        >
-                            <Send size={14} /> Assign Veterinarian
-                        </button>
-                    )}
+                    {job.status === 'pending' && ( <button onClick={() => openModal('assign', job)} className="mt-4 w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 flex items-center justify-center gap-2 text-sm font-semibold"> <Send size={14} /> Assign Veterinarian </button> )}
                   </div>
                 ))}
               </div>
@@ -392,73 +327,25 @@ export default function AdminJobsPage() {
           </div>
         </div>
 
+        {/* --- MODALS --- */}
+
         {/* Edit/Add Modal */}
         {modalType === 'edit' && selectedJob && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4">
+          <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-50">
             <form onSubmit={handleFormSubmit} className="bg-white p-6 rounded-xl shadow-lg w-full max-w-lg relative max-h-[90vh] overflow-y-auto">
-              <button type="button" onClick={closeModal} className="absolute top-3 right-3 text-gray-500 hover:text-gray-700">
-                <X size={20} />
-              </button>
-              <h3 className="text-xl font-semibold mb-4 text-green-800">
-                {isAddMode ? 'Post New Job' : 'Edit Job'}
-              </h3>
+              <button type="button" onClick={closeModal} className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"> <X size={20} /> </button>
+              <h3 className="text-xl font-semibold mb-4 text-green-800"> {isAddMode ? 'Post New Job' : 'Edit Job'} </h3>
               <div className="space-y-4">
-                <input 
-                  type="text" 
-                  placeholder="Job Title" 
-                  value={selectedJob.title} 
-                  onChange={(e) => setSelectedJob({ ...selectedJob, title: e.target.value })} 
-                  className="w-full p-2 border rounded-md text-gray-800" 
-                  required 
-                />
-                <textarea 
-                  placeholder="Description" 
-                  value={selectedJob.description} 
-                  onChange={(e) => setSelectedJob({ ...selectedJob, description: e.target.value })} 
-                  className="w-full p-2 border rounded-md text-gray-800 h-24" 
-                  required 
-                />
-                <input 
-                  type="text" 
-                  placeholder="Location" 
-                  value={selectedJob.location} 
-                  onChange={(e) => setSelectedJob({ ...selectedJob, location: e.target.value })} 
-                  className="w-full p-2 border rounded-md text-gray-800" 
-                  required 
-                />
-                <input 
-                  type="text" 
-                  placeholder="Contact Info" 
-                  value={selectedJob.contact} 
-                  onChange={(e) => setSelectedJob({ ...selectedJob, contact: e.target.value })} 
-                  className="w-full p-2 border rounded-md text-gray-800" 
-                  required 
-                />
-                <input 
-                  type="text" 
-                  placeholder="Animal Type" 
-                  value={selectedJob.animal} 
-                  onChange={(e) => setSelectedJob({ ...selectedJob, animal: e.target.value })} 
-                  className="w-full p-2 border rounded-md text-gray-800" 
-                  required 
-                />
+                <input type="text" placeholder="Job Title" value={selectedJob.title} onChange={(e) => setSelectedJob({ ...selectedJob, title: e.target.value })} className="w-full p-2 border rounded-md text-gray-800" required />
+                <textarea placeholder="Description" value={selectedJob.description} onChange={(e) => setSelectedJob({ ...selectedJob, description: e.target.value })} className="w-full p-2 border rounded-md text-gray-800 h-24" required />
+                <input type="text" placeholder="Location" value={selectedJob.location} onChange={(e) => setSelectedJob({ ...selectedJob, location: e.target.value })} className="w-full p-2 border rounded-md text-gray-800" required />
+                <input type="text" placeholder="Contact Info" value={selectedJob.contact} onChange={(e) => setSelectedJob({ ...selectedJob, contact: e.target.value })} className="w-full p-2 border rounded-md text-gray-800" required />
+                <input type="text" placeholder="Animal Type" value={selectedJob.animal} onChange={(e) => setSelectedJob({ ...selectedJob, animal: e.target.value })} className="w-full p-2 border rounded-md text-gray-800" required />
               </div>
               {formError && <p className="mt-4 text-red-600 font-medium text-sm">{formError}</p>}
               <div className="flex gap-4 mt-6">
-                <button 
-                  type="button" 
-                  onClick={closeModal} 
-                  className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className="flex-1 bg-green-700 text-white py-2 rounded-md hover:bg-green-800 disabled:opacity-50" 
-                  disabled={formLoading}
-                >
-                  {formLoading ? 'Saving...' : 'Save Job'}
-                </button>
+                <button type="button" onClick={closeModal} className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300"> Cancel </button>
+                <button type="submit" className="flex-1 bg-green-700 text-white py-2 rounded-md hover:bg-green-800 disabled:opacity-50" disabled={formLoading}> {formLoading ? 'Saving...' : 'Save Job'} </button>
               </div>
             </form>
           </div>
@@ -466,57 +353,21 @@ export default function AdminJobsPage() {
 
         {/* Vet Selection Modal */}
         {modalType === 'assign' && selectedJob && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4">
+            <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-50">
                 <div className="bg-white p-6 rounded-xl shadow-2xl w-full max-w-md relative">
-                    <button 
-                      type="button" 
-                      onClick={closeModal} 
-                      className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
-                    >
-                      <X size={20} />
-                    </button>
-                    
+                    <button type="button" onClick={closeModal} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"> <X size={20} /> </button>
                     <div className="text-center mb-6">
-                        <div className="mx-auto flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-4">
-                            <User className="w-6 h-6 text-green-600" />
-                        </div>
+                        <div className="mx-auto flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-4"> <User className="w-6 h-6 text-green-600" /> </div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">Assign Veterinarian</h3>
-                        <p className="text-sm text-gray-600">
-                            Select a veterinarian for: <span className="font-medium text-green-700">"{selectedJob.title}"</span>
-                        </p>
+                        <p className="text-sm text-gray-600"> Select a veterinarian for: <span className="font-medium text-green-700">"{selectedJob.title}"</span> </p>
                     </div>
-                    
                     <div className="space-y-4">
-                        <select
-                            value={selectedVetId}
-                            onChange={(e) => handleVetSelection(e.target.value)}
-                            className="w-full p-4 border-2 border-gray-200 rounded-lg text-gray-800 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors appearance-none cursor-pointer"
-                            style={{
-                                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
-                                backgroundPosition: 'right 12px center',
-                                backgroundRepeat: 'no-repeat',
-                                backgroundSize: '16px'
-                            }}
-                        >
+                        <select value={selectedVetId} onChange={(e) => handleVetSelection(e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg text-gray-800 bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors appearance-none cursor-pointer" style={{backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: 'right 12px center', backgroundRepeat: 'no-repeat', backgroundSize: '16px'}}>
                             <option value="" disabled>Choose a Veterinarian...</option>
-                            {allVets.length > 0 ? (
-                                allVets.map(vet => (
-                                    <option key={vet.id} value={vet.id}>
-                                        Dr. {vet.name} - {vet.specialization || 'General Practice'}
-                                    </option>
-                                ))
-                            ) : (
-                                <option disabled>Loading veterinarians...</option>
-                            )}
+                            {allVets.length > 0 ? (allVets.map(vet => ( <option key={vet.id} value={vet.id}> Dr. {vet.name} - {vet.specialization || 'General Practice'} </option> ))) : ( <option disabled>Loading veterinarians...</option> )}
                         </select>
-                        
                         <div className="flex gap-3 mt-6">
-                            <button 
-                                onClick={closeModal}
-                                className="flex-1 px-4 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
-                            >
-                                Cancel
-                            </button>
+                            <button onClick={closeModal} className="flex-1 px-4 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"> Cancel </button>
                         </div>
                     </div>
                 </div>
@@ -525,41 +376,60 @@ export default function AdminJobsPage() {
 
         {/* Confirmation Modal */}
         {modalType === 'confirm' && selectedJob && selectedVetName && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4">
+            <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-50">
                 <div className="bg-white p-6 rounded-xl shadow-2xl w-full max-w-md relative">
                     <div className="text-center">
-                        <div className="mx-auto flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-4">
-                            <CheckCircle className="w-6 h-6 text-green-600" />
-                        </div>
+                        <div className="mx-auto flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-4"> <CheckCircle className="w-6 h-6 text-green-600" /> </div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">Confirm Assignment</h3>
                         <div className="text-sm text-gray-600 mb-6 space-y-2">
                             <p><span className="font-medium">Job:</span> {selectedJob.title}</p>
                             <p><span className="font-medium">Veterinarian:</span> Dr. {selectedVetName}</p>
                             <p className="text-xs text-gray-500 mt-3">Are you sure you want to assign this job?</p>
                         </div>
-                        
                         <div className="flex gap-3">
-                            <button 
-                                onClick={() => setModalType('assign')}
-                                className="flex-1 px-4 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
-                            >
-                                Back
-                            </button>
-                            <button 
-                                onClick={confirmAssignment}
-                                disabled={assignLoading}
-                                className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {assignLoading ? (
-                                    <span className="flex items-center justify-center gap-2">
-                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                        Assigning...
-                                    </span>
-                                ) : (
-                                    'Confirm Assignment'
-                                )}
+                            <button onClick={() => setModalType('assign')} className="flex-1 px-4 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"> Back </button>
+                            <button onClick={confirmAssignment} disabled={assignLoading} className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                {assignLoading ? ( <span className="flex items-center justify-center gap-2"> <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Assigning... </span> ) : ( 'Confirm Assignment' )}
                             </button>
                         </div>
+                    </div>
+                </div>
+            </div>
+        )}
+        
+        {/* DELETE CONFIRMATION MODAL */}
+        {jobToDelete && (
+            <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-50">
+                <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md mx-auto">
+                    <div className="text-center">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+                            <AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" />
+                        </div>
+                        <h3 className="mt-4 text-lg font-semibold text-gray-900">Delete Job Post</h3>
+                        <div className="mt-2">
+                            <p className="text-sm text-gray-600">
+                                Are you sure you want to delete the job post for <span className="font-bold">"{jobToDelete.title}"</span>? 
+                                This action is permanent.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="mt-6 flex gap-3 justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setJobToDelete(null)}
+                            className="inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+                            disabled={deleteLoading}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleConfirmDelete}
+                            disabled={deleteLoading}
+                            className="inline-flex justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50"
+                        >
+                            {deleteLoading ? 'Deleting...' : 'Confirm Delete'}
+                        </button>
                     </div>
                 </div>
             </div>

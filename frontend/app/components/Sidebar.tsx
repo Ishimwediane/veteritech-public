@@ -1,4 +1,5 @@
 'use client';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -12,16 +13,21 @@ import {
   FileText,
   Stethoscope,
   X,
+  UserCircle // Added for profile link
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
 const menuItems = [
-  { icon: <LayoutDashboard />, label: 'Dashboard', href: '../../adminDashboard/admin' },
-  { icon: <Users />, label: 'Users', href: '../../adminDashboard/users' },
-  { icon: <Stethoscope />, label: 'Veterinarians', href: '../../adminDashboard/veterinarians' },
-  { icon: <BarChart />, label: 'Reports', href: '../../adminDashboard/reports' },
-  { icon: <PackageCheck />, label: 'products', href: '../../adminDashboard/products' },
-  { icon: <FileText />, label: 'Jobs', href: '../../adminDashboard/jobs' },
+  { icon: <LayoutDashboard />, label: 'Dashboard', href: '/adminDashboard/admin' },
+  { icon: <Users />, label: 'Users', href: '/adminDashboard/users' },
+  { icon: <Stethoscope />, label: 'Veterinarians', href: '/adminDashboard/veterinarians' },
+  { icon: <BarChart />, label: 'Reports', href: '/adminDashboard/reports' },
+  { icon: <PackageCheck />, label: 'Products', href: '/adminDashboard/products' },
+  { icon: <FileText />, label: 'Jobs', href: '/adminDashboard/jobs' },
+];
+
+const bottomMenuItems = [
+    { icon: <UserCircle />, label: 'Profile', href: '/adminDashboard/profile' },
 ];
 
 export default function Sidebar() {
@@ -29,23 +35,23 @@ export default function Sidebar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  // Only hide header/footer for admin dashboard route
-  const isAdminDashboard = pathname.startsWith('/adminDashboard');
 
   const handleLogout = () => {
     localStorage.removeItem('authToken');
     router.push('/login');
   };
 
+  const isActive = (href: string) => pathname === href;
+
   return (
     <>
       {/* Mobile Menu Button */}
-      <div className="lg:hidden fixed top-2 left-2 z-50">
+      <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="bg-[#2d2f16] text-white p-1.5 rounded-md shadow-lg"
+          className="bg-[#2d2f16] text-white p-2 rounded-md shadow-lg"
         >
-          {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
@@ -58,72 +64,73 @@ export default function Sidebar() {
       )}
 
       {/* Sidebar */}
-      <div
-        className={`h-screen text-white transition-all duration-300 shadow-lg ${
+      <aside
+        className={`flex flex-col justify-between h-screen text-white transition-all duration-300 shadow-lg ${
           expanded ? 'w-64' : 'w-20'
         } ${
           mobileMenuOpen 
             ? 'fixed left-0 top-0 z-50 transform translate-x-0' 
-            : 'lg:relative lg:translate-x-0 fixed lg:static -translate-x-full lg:block'
+            : 'fixed -translate-x-full lg:static lg:translate-x-0'
         }`}
-        style={{ backgroundColor: '#2d2f16' }} // Military green
+        style={{ backgroundColor: '#2d2f16' }}
       >
-        {/* Top Section */}
         <div>
           {/* Header */}
-          <div className="flex items-center justify-between p-4">
-            <h1 className={`text-xl font-bold transition-all ${!expanded && 'hidden'}`}>
-              Afrinnota
+          <div className="flex items-center justify-between p-4 h-16">
+            <h1 className={`text-xl font-bold transition-opacity duration-200 ${!expanded && 'opacity-0'}`}>
+              Afrinota
             </h1>
             <button
-              onClick={() => setExpanded(!expanded)}
-              className="text-white cursor-pointer hidden lg:block"
+              onClick={() => setExpanded(prev => !prev)}
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 hidden lg:block"
             >
-              <Menu />
+              <Menu size={20} />
             </button>
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="text-white cursor-pointer lg:hidden"
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 lg:hidden"
             >
-              <X />
+              <X size={20} />
             </button>
           </div>
-
-          {/* Ultra-thin Divider */}
-          <div
-            className="mx-4"
-            style={{
-              borderTop: '0.2px solid rgba(255, 255, 255, 0.15)',
-              marginTop: '2px',
-            }}
-          />
+          <div className="border-t border-white/10 mx-4" />
 
           {/* Menu Items */}
-          <div className="flex flex-col gap-2 mt-6">
-            {menuItems.map((item, i) => (
-              <Link key={i} href={item.href} onClick={() => setMobileMenuOpen(false)}>
-                <div className="flex items-center gap-4 px-4 py-3 hover:bg-[#3e4023] cursor-pointer rounded-md">
+          <nav className="flex-1 px-3 mt-4 space-y-2">
+            {menuItems.map((item) => (
+              <Link key={item.label} href={item.href} onClick={() => setMobileMenuOpen(false)}>
+                <div className={`flex items-center gap-4 p-3 rounded-md cursor-pointer transition-colors ${
+                    isActive(item.href) ? 'bg-white/20' : 'hover:bg-white/10'
+                }`}>
                   {item.icon}
-                  {(expanded || mobileMenuOpen) && (
-                    <span className="text-sm font-medium">{item.label}</span>
-                  )}
+                  <span className={`transition-opacity duration-200 ${!expanded && 'hidden'}`}>{item.label}</span>
                 </div>
               </Link>
             ))}
-          </div>
+          </nav>
         </div>
 
-        {/* Bottom Logout */}
-        <div className="p-4 border-t border-white border-opacity-10">
-          <div
-            className="flex items-center gap-4 px-2 py-3 hover:bg-[#3e4023] cursor-pointer rounded-md"
-            onClick={handleLogout}
-          >
-            <LogOut />
-            {(expanded || mobileMenuOpen) && <span className="text-sm font-medium">Logout</span>}
-          </div>
+        {/* Bottom Section */}
+        <div className="p-3 border-t border-white/10">
+            {bottomMenuItems.map((item) => (
+                <Link key={item.label} href={item.href} onClick={() => setMobileMenuOpen(false)}>
+                    <div className={`flex items-center gap-4 p-3 rounded-md cursor-pointer transition-colors ${
+                        isActive(item.href) ? 'bg-white/20' : 'hover:bg-white/10'
+                    }`}>
+                    {item.icon}
+                    <span className={`transition-opacity duration-200 ${!expanded && 'hidden'}`}>{item.label}</span>
+                    </div>
+                </Link>
+            ))}
+            <div
+                className="flex items-center gap-4 p-3 rounded-md cursor-pointer hover:bg-white/10"
+                onClick={handleLogout}
+            >
+                <LogOut />
+                <span className={`transition-opacity duration-200 ${!expanded && 'hidden'}`}>Logout</span>
+            </div>
         </div>
-      </div>
+      </aside>
     </>
   );
 }

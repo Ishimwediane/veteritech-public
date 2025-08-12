@@ -16,7 +16,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: "user" | "farmer" | "veterinarian" | "admin";
+  phoneNumber?: string | null;
+  role: 'user' | 'farmer' | 'veterinarian' | 'admin';
   address?: string; // We will use 'address' consistently.
   specialization?: string[];
   availability?: string;
