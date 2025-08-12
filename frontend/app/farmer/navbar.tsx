@@ -47,6 +47,7 @@ export default function Header() {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-x-6">
+          <Link href="/farmer/dashboard" className="hover:text-amber-400">Dashboard</Link>
           <Link href="/farmer/postjob" className="hover:text-amber-400">Post Job</Link>
           <Link href="/farmer/products" className="hover:text-amber-400">Products</Link>
           <Link href="/farmer/allVet" className="hover:text-amber-400">Vets</Link>
