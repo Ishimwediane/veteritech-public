@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, ChangeEvent } from 'react';
 import Sidebar from '@/app/components/Sidebar';
-import { Menu, PlusCircle, X, Pencil, Trash2, Star } from 'lucide-react';
+import { Menu, PlusCircle, X, Pencil, Trash2, Star, AlertTriangle } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 interface Product {
@@ -41,6 +41,9 @@ export default function ProductsPage() {
   const [minRating, setMinRating] = useState(0);
   const [topClicked, setTopClicked] = useState<{ productId: number; clickCount: number }[]>([]);
   const [productRatings, setProductRatings] = useState<Record<number, number>>({});
+
+  // NEW: State for delete confirmation modal
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   const fetchProducts = async () => {
     try {
@@ -188,14 +191,18 @@ export default function ProductsPage() {
     }
   };
 
-  const handleDeleteProduct = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
-    setErrorMsg('');
-    setSuccessMsg('');
+  // MODIFIED: This function now just opens the confirmation modal
+  const handleDeleteProduct = (product: Product) => {
+    setProductToDelete(product);
+  };
+
+  // NEW: This function handles the actual deletion after confirmation
+  const handleConfirmDelete = async () => {
+    if (!productToDelete) return;
     try {
       setLoading(true);
       const token = localStorage.getItem('authToken');
-      const response = await fetch(`https://veteritech.onrender.com/product/${id}`, {
+      const response = await fetch(`https://veteritech.onrender.com/product/${productToDelete.id}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -206,12 +213,13 @@ export default function ProductsPage() {
         toast.error(result.message || 'Failed to delete product');
         return;
       }
-      setProducts(products.filter((p) => p.id !== id));
+      setProducts(products.filter((p) => p.id !== productToDelete.id));
       toast.success('Product deleted successfully!');
     } catch (err: any) {
       toast.error(err.message || '❌ Failed to delete product.');
     } finally {
       setLoading(false);
+      setProductToDelete(null); // Close the modal
     }
   };
 
@@ -361,7 +369,8 @@ export default function ProductsPage() {
                       <Pencil size={18} />
                     </button>
                     <button
-                      onClick={() => handleDeleteProduct(product.id)}
+                      // MODIFIED: Pass the whole product object to open the modal
+                      onClick={() => handleDeleteProduct(product)}
                       className="p-1 rounded-full hover:bg-green-100 text-green-700"
                       title="Delete"
                     >
@@ -376,18 +385,15 @@ export default function ProductsPage() {
 
         {/* Add Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50">
             <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-lg relative">
-              {/* Close Button */}
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
               >
                 <X size={20} />
               </button>
-
               <h3 className="text-xl font-semibold mb-4 text-green-800">Add New Product</h3>
-
               <div className="grid gap-4">
                 <input
                   type="text"
@@ -396,12 +402,7 @@ export default function ProductsPage() {
                   onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
                   className="p-2 border rounded text-gray-800 placeholder-gray-600"
                 />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="p-2 border rounded text-gray-800 placeholder-gray-600"
-                />
+                <input type="file" accept="image/*" onChange={handleFileChange} className="p-2 border rounded text-gray-800 placeholder-gray-600" />
                 <input
                   type="text"
                   placeholder="Category"
@@ -437,7 +438,6 @@ export default function ProductsPage() {
                   className="p-2 border rounded text-gray-800 placeholder-gray-600"
                 />
               </div>
-
               <button
                 onClick={handleAddProduct}
                 className="mt-4 bg-green-800 text-white px-6 py-2 rounded hover:bg-green-700 flex items-center gap-2"
@@ -446,7 +446,6 @@ export default function ProductsPage() {
                 <PlusCircle size={18} />
                 {loading ? 'Adding...' : 'Add Product'}
               </button>
-
               {errorMsg && <p className="mt-4 text-red-600 font-medium">{errorMsg}</p>}
             </div>
           </div>
@@ -454,18 +453,15 @@ export default function ProductsPage() {
 
         {/* Edit Modal */}
         {isEditModalOpen && editProduct && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50">
             <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-lg relative">
-              {/* Close Button */}
               <button
                 onClick={() => setIsEditModalOpen(false)}
                 className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
               >
                 <X size={20} />
               </button>
-
               <h3 className="text-xl font-semibold mb-4 text-green-800">Edit Product</h3>
-
               <div className="grid gap-4">
                 <input
                   type="text"
@@ -474,12 +470,7 @@ export default function ProductsPage() {
                   onChange={(e) => setEditProduct({ ...editProduct, name: e.target.value } as Product)}
                   className="p-2 border rounded text-gray-800 placeholder-gray-600"
                 />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleEditFileChange}
-                  className="p-2 border rounded text-gray-800 placeholder-gray-600"
-                />
+                <input type="file" accept="image/*" onChange={handleEditFileChange} className="p-2 border rounded text-gray-800 placeholder-gray-600" />
                 <input
                   type="text"
                   placeholder="Category"
@@ -515,7 +506,6 @@ export default function ProductsPage() {
                   className="p-2 border rounded text-gray-800 placeholder-gray-600"
                 />
               </div>
-
               <button
                 onClick={handleEditProduct}
                 className="mt-4 bg-green-800 text-white px-6 py-2 rounded hover:bg-green-700 flex items-center gap-2"
@@ -524,10 +514,47 @@ export default function ProductsPage() {
                 <Pencil size={18} />
                 {loading ? 'Saving...' : 'Save Changes'}
               </button>
-
               {errorMsg && <p className="mt-4 text-red-600 font-medium">{errorMsg}</p>}
             </div>
           </div>
+        )}
+
+        {/* NEW: DELETE CONFIRMATION MODAL */}
+        {productToDelete && (
+            <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50 p-4">
+                <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md mx-auto">
+                    <div className="text-center">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+                            <AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" />
+                        </div>
+                        <h3 className="mt-4 text-lg font-semibold text-gray-900">Delete Product</h3>
+                        <div className="mt-2">
+                            <p className="text-sm text-gray-600">
+                                Are you sure you want to delete <span className="font-bold">{productToDelete.name}</span>? 
+                                This action is permanent.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="mt-6 flex gap-3 justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setProductToDelete(null)}
+                            className="inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+                            disabled={loading}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleConfirmDelete}
+                            disabled={loading}
+                            className="inline-flex justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50"
+                        >
+                            {loading ? 'Deleting...' : 'Confirm Delete'}
+                        </button>
+                    </div>
+                </div>
+            </div>
         )}
       </div>
     </div>
