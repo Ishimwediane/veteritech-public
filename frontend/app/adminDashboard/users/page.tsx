@@ -1,5 +1,6 @@
 'use client';
 
+// This import is essential. It brings 'React' into scope, which provides the 'JSX' type definitions.
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../../components/Sidebar';
 import {
@@ -28,7 +29,7 @@ interface UserReport {
   id: number; reason: string; description?: string; status: 'pending' | 'resolved' | 'dismissed'; createdAt: string; reporter: { id: number; name: string; }; reportedUser: { id: number; name: string; };
 }
 interface ParsedCVData {
-  bio?: string; summary?: string; skills?: string[]; experience?: { title: string; company: string; startDate: string; endDate: string; description: string; }[]; education?: { degree: string; institution: string; year: string; }[]; certificates?: { name: string; issuer: string; year: string; }[]; parsedData?: ParsedCVData;
+  bio?: string; summary?: string; skills?: string[]; experience?: { title: string; company: string; startDate: string; endDate: string; description: string; }[]; education?: { degree: string; institution: string; year: string; }[]; certificates?: { name: string; issuer: string; year: string; }[];
 }
 interface CV {
   id: number; fileUrl: string; parsedData?: ParsedCVData;
@@ -48,6 +49,17 @@ interface DetailedUser {
   reports?: UserReport[];
   cv?: CV | null;
 }
+
+// --- MODAL COMPONENT PROPS ---
+interface ModalProps {
+  vet: DetailedUser;
+}
+
+interface RatingsModalProps extends ModalProps {
+   renderStars: (rating: number) => React.ReactElement[];
+
+}
+
 
 // --- MAIN COMPONENT ---
 export default function UsersPage() {
@@ -71,7 +83,6 @@ export default function UsersPage() {
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
-  // NEW: State for custom modals
   const [userToDelete, setUserToDelete] = useState<DetailedUser | null>(null);
   const [errorModalMessage, setErrorModalMessage] = useState<string | null>(null);
 
@@ -105,7 +116,11 @@ export default function UsersPage() {
       const detailedUsers = await Promise.all(
         baseUsers.map(async (user) => {
           if (user.role !== 'veterinarian') {
-            return user;
+            return {
+                ...user,
+                assignedJobs: allJobs.filter(job => job.postedBy.id === user.id),
+                reports: allReports.filter(report => report.reportedUser.id === user.id),
+            };
           }
           
           const [ratingsResult, avgResult, cvResult] = await Promise.allSettled([
@@ -199,7 +214,7 @@ export default function UsersPage() {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || 'Failed to save user');
       setEditSuccess(isAddMode ? 'User added successfully!' : 'User updated successfully!');
-      fetchUsers();
+      await fetchUsers();
       setTimeout(() => { closeModal(); }, 1500);
     } catch (err: any) {
       setEditError(err.message);
@@ -208,13 +223,11 @@ export default function UsersPage() {
     }
   };
 
-  // MODIFIED: This function now just opens the confirmation modal
   const handleDeleteUser = (user: DetailedUser) => {
     setMenuOpenId(null);
     setUserToDelete(user);
   };
   
-  // NEW: This function handles the actual deletion after confirmation
   const handleConfirmDelete = async () => {
     if (!userToDelete) return;
     setActionLoadingId(userToDelete.id);
@@ -223,12 +236,12 @@ export default function UsersPage() {
       const response = await fetch(`${baseUrl}/users/users/${userToDelete.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || 'Failed to delete user');
-      fetchUsers();
+      await fetchUsers();
     } catch (err: any) {
       setErrorModalMessage(err.message);
     } finally {
       setActionLoadingId(null);
-      setUserToDelete(null); // Close the confirmation modal
+      setUserToDelete(null);
     }
   };
 
@@ -240,9 +253,8 @@ export default function UsersPage() {
         const response = await fetch(endpoint, { method: 'PATCH', headers: { Authorization: `Bearer ${token}` } });
         const result = await response.json();
         if(!response.ok || !result.success) throw new Error(result.message || 'Failed to update status');
-        fetchUsers();
+        await fetchUsers();
     } catch (err: any) {
-        // MODIFIED: Use modal for errors instead of alert
         setErrorModalMessage(err.message);
     } finally {
         setActionLoadingId(null);
@@ -267,7 +279,7 @@ export default function UsersPage() {
       <Sidebar />
       <div className="flex-1 flex flex-col w-full">
         {/* Top Navbar */}
-        <div className="bg-white shadow px-4 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <header className="bg-white shadow px-4 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <h2 className="text-xl lg:text-2xl font-bold text-green-900 pl-8 lg:pl-0">All Users</h2>
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 w-full lg:w-auto">
             <div className="flex gap-2 w-full lg:w-auto">
@@ -282,10 +294,10 @@ export default function UsersPage() {
             </select>
             <button onClick={openAddModal} className="bg-green-800 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"><Plus size={20} /> <span className="hidden sm:inline">Add User</span></button>
           </div>
-        </div>
+        </header>
 
         {/* Content */}
-        <div className="p-4 lg:p-6 overflow-y-auto flex-1">
+        <main className="p-4 lg:p-6 overflow-y-auto flex-1">
           <div className="bg-white p-4 lg:p-6 rounded-lg">
             {loading ? <div className="flex items-center justify-center py-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div><span className="ml-3 text-gray-600">Loading users...</span></div>
              : error ? <div className="text-center py-8"><p className="text-red-600 font-medium">{error}</p></div>
@@ -300,7 +312,6 @@ export default function UsersPage() {
                         {menuOpenId === user.id && (
                           <div className="absolute right-0 mt-2 w-40 bg-white rounded-md shadow-lg py-2 z-50 border border-gray-200">
                             <button onClick={() => { setMenuOpenId(null); openEditModal(user); }} className="block w-full text-left px-4 py-2 text-sm hover:bg-green-50 text-green-900">Edit</button>
-                            {/* MODIFIED: This button now opens the confirmation modal */}
                             <button onClick={() => handleDeleteUser(user)} className="block w-full text-left px-4 py-2 text-sm hover:bg-red-50 text-red-700">Delete</button>
                             <button onClick={() => { setMenuOpenId(null); handleToggleStatus(user.id, user.isActive || false); }} disabled={actionLoadingId === user.id} className={`block w-full text-left px-4 py-2 text-sm transition-colors duration-150 ${user.isActive ? 'hover:bg-yellow-50 text-yellow-700' : 'hover:bg-green-50 text-green-700'}`}>
                               {actionLoadingId === user.id ? 'Updating...' : (user.isActive ? 'Deactivate' : 'Activate')}
@@ -343,11 +354,11 @@ export default function UsersPage() {
               </>
             )}
           </div>
-        </div>
+        </main>
 
-        {/* --- INFO & EDIT MODALS --- */}
+        {/* --- MODALS --- */}
         {modalType && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-50">
             <div className="bg-white p-4 lg:p-6 rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto relative">
               <button onClick={closeModal} className="absolute top-3 right-3 text-gray-500 hover:text-gray-700 p-1"><X size={20} /></button>
               {modalType === 'ratings' && selectedUser && <RatingsModal vet={selectedUser} renderStars={renderStars} />}
@@ -379,56 +390,31 @@ export default function UsersPage() {
           </div>
         )}
 
-        {/* NEW: DELETE CONFIRMATION MODAL */}
         {userToDelete && (
             <div className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 z-[60]">
                 <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md mx-auto">
                     <div className="text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-                            <AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" />
-                        </div>
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100"><AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" /></div>
                         <h3 className="mt-4 text-lg font-semibold text-gray-900">Delete User</h3>
                         <div className="mt-2">
-                            <p className="text-sm text-gray-600">
-                                Are you sure you want to delete <span className="font-bold">{userToDelete.name}</span>? 
-                                This action is permanent and cannot be undone.
-                            </p>
+                            <p className="text-sm text-gray-600">Are you sure you want to delete <span className="font-bold">{userToDelete.name}</span>? This action is permanent and cannot be undone.</p>
                         </div>
                     </div>
                     <div className="mt-6 flex gap-3 justify-end">
-                        <button
-                            type="button"
-                            onClick={() => setUserToDelete(null)}
-                            className="inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleConfirmDelete}
-                            disabled={actionLoadingId === userToDelete.id}
-                            className="inline-flex justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50"
-                        >
-                            {actionLoadingId === userToDelete.id ? 'Deleting...' : 'Confirm Delete'}
-                        </button>
+                        <button type="button" onClick={() => setUserToDelete(null)} className="inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50">Cancel</button>
+                        <button type="button" onClick={handleConfirmDelete} disabled={actionLoadingId === userToDelete.id} className="inline-flex justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 disabled:opacity-50">{actionLoadingId === userToDelete.id ? 'Deleting...' : 'Confirm Delete'}</button>
                     </div>
                 </div>
             </div>
         )}
 
-        {/* NEW: ERROR MODAL */}
         {errorModalMessage && (
           <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 z-[70]">
             <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-md mx-auto text-center">
                 <AlertTriangle className="mx-auto h-12 w-12 text-red-400" />
                 <h3 className="mt-2 text-lg font-medium text-gray-900">An Error Occurred</h3>
                 <p className="mt-2 text-sm text-gray-600">{errorModalMessage}</p>
-                <button
-                    onClick={() => setErrorModalMessage(null)}
-                    className="mt-6 w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                >
-                    Close
-                </button>
+                <button onClick={() => setErrorModalMessage(null)} className="mt-6 w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">Close</button>
             </div>
           </div>
         )}
@@ -437,7 +423,136 @@ export default function UsersPage() {
   );
 }
 
+// --- MODAL SUB-COMPONENTS ---
 
-// --- MODAL COMPONENTS (Reformatted for readability) ---
-// (No changes needed in these components)
-// ... (the rest of the file is unchanged) ...
+const RatingsModal = ({ vet, renderStars }: RatingsModalProps) => (
+  <div>
+    <h3 className="text-xl font-semibold mb-4 text-green-800">Ratings for {vet.name}</h3>
+    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+      {vet.ratings && vet.ratings.length > 0 ? (
+        vet.ratings.map(rating => (
+          <div key={rating.id} className="p-3 border rounded-lg bg-gray-50">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="font-semibold text-gray-800">{rating.farmer.name}</p>
+                <p className="text-xs text-gray-500">{new Date(rating.createdAt).toLocaleDateString()}</p>
+              </div>
+              <div className="flex">{renderStars(rating.rating)}</div>
+            </div>
+            {rating.comment && <p className="mt-2 text-sm text-gray-600 italic">"{rating.comment}"</p>}
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500 text-center py-4">No ratings found for this veterinarian.</p>
+      )}
+    </div>
+  </div>
+);
+
+const JobsModal = ({ vet }: ModalProps) => (
+  <div>
+    <h3 className="text-xl font-semibold mb-4 text-green-800">Assigned Jobs for {vet.name}</h3>
+    <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+      {vet.assignedJobs && vet.assignedJobs.length > 0 ? (
+        vet.assignedJobs.map(job => (
+          <div key={job.id} className="p-3 border rounded-lg bg-gray-50">
+            <p className="font-semibold">{job.title}</p>
+            <p className="text-sm">Animal: {job.animal}</p>
+            <p className="text-sm">Status: <span className="capitalize font-medium">{job.status}</span></p>
+            <p className="text-xs text-gray-500 mt-1">Posted by: {job.postedBy.name}</p>
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500 text-center py-4">No jobs assigned to this veterinarian.</p>
+      )}
+    </div>
+  </div>
+);
+
+const ReportsModal = ({ vet }: ModalProps) => (
+  <div>
+    <h3 className="text-xl font-semibold mb-4 text-red-800">Reports Against {vet.name}</h3>
+    <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+      {vet.reports && vet.reports.length > 0 ? (
+        vet.reports.map(report => (
+          <div key={report.id} className="p-3 border border-red-200 rounded-lg bg-red-50">
+            <p className="font-semibold text-red-900">{report.reason}</p>
+            {report.description && <p className="text-sm text-red-800 mt-1">{report.description}</p>}
+            <p className="text-sm mt-2">Status: <span className="capitalize font-medium">{report.status}</span></p>
+            <p className="text-xs text-gray-500 mt-1">Reported by: {report.reporter.name} on {new Date(report.createdAt).toLocaleDateString()}</p>
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500 text-center py-4">No reports filed against this user.</p>
+      )}
+    </div>
+  </div>
+);
+
+const CvModal = ({ vet }: ModalProps) => {
+  const cvData = vet.cv?.parsedData;
+
+  if (!vet.cv || !cvData) {
+    return (
+      <div>
+        <h3 className="text-xl font-semibold mb-4 text-green-800">CV for {vet.name}</h3>
+        <p className="text-gray-500 text-center py-4">CV data is not available for this veterinarian.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-xl font-semibold text-green-800">CV for {vet.name}</h3>
+        {vet.cv.fileUrl && <a href={vet.cv.fileUrl} target="_blank" rel="noopener noreferrer" className="text-sm bg-green-600 text-white px-3 py-1 rounded-md hover:bg-green-700">View Original PDF</a>}
+      </div>
+      <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
+        {(cvData.bio || cvData.summary) && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Book size={18}/> Summary / Bio</h4>
+            <p className="text-gray-700 whitespace-pre-wrap">{cvData.bio || cvData.summary}</p>
+          </div>
+        )}
+        {cvData.skills && cvData.skills.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Star size={18}/> Skills</h4>
+            <div className="flex flex-wrap gap-2">
+              {cvData.skills.map((skill, i) => <span key={i} className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm">{skill}</span>)}
+            </div>
+          </div>
+        )}
+        {cvData.experience && cvData.experience.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Briefcase size={18}/> Experience</h4>
+            <div className="space-y-4 border-l-2 border-gray-200 pl-4">
+              {cvData.experience.map((exp, i) => (
+                <div key={i}>
+                  <p className="font-semibold text-gray-800">{exp.title} at {exp.company}</p>
+                  <p className="text-sm text-gray-500">{exp.startDate} - {exp.endDate}</p>
+                  <p className="text-sm text-gray-600 mt-1">{exp.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {cvData.education && cvData.education.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><GraduationCap size={18}/> Education</h4>
+            <div className="space-y-2">
+              {cvData.education.map((edu, i) => <p key={i} className="text-gray-700">{edu.degree}, {edu.institution} ({edu.year})</p>)}
+            </div>
+          </div>
+        )}
+        {cvData.certificates && cvData.certificates.length > 0 && (
+          <div>
+            <h4 className="font-bold text-lg mb-2 flex items-center gap-2"><Award size={18}/> Certificates</h4>
+            <ul className="list-disc list-inside text-gray-700">
+              {cvData.certificates.map((cert, i) => <li key={i}>{cert.name} from {cert.issuer} ({cert.year})</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

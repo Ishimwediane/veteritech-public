@@ -6,6 +6,7 @@ import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
 import { Info } from "lucide-react";
 
+// --- TYPE DEFINITIONS (No changes here) ---
 interface Veterinarian {
   id: number;
   name: string;
@@ -32,23 +33,9 @@ interface CV {
     skills: string[];
     summary: string | null;
     projects: any[];
-    education: Array<{
-      year: string;
-      degree: string;
-      institution: string;
-    }>;
-    experience: Array<{
-      title: string;
-      company: string;
-      endDate: string;
-      startDate: string;
-      description: string;
-    }>;
-    certificates: Array<{
-      name: string;
-      year: string | null;
-      issuer: string | null;
-    }>;
+    education: Array<{ year: string; degree: string; institution: string; }>;
+    experience: Array<{ title: string; company: string; endDate: string; startDate: string; description: string; }>;
+    certificates: Array<{ name: string; year: string | null; issuer: string | null; }>;
   };
   createdAt: string;
   updatedAt: string;
@@ -57,9 +44,7 @@ interface CV {
 interface ApiResponse {
   success: boolean;
   message: string;
-  data: {
-    veterinarians: Veterinarian[];
-  };
+  data: { veterinarians: Veterinarian[]; };
 }
 
 interface Rating {
@@ -72,7 +57,7 @@ interface Rating {
   updatedAt: string;
 }
 
-// Star display component with orange stars
+// --- COMPONENTS (No changes here) ---
 const StarDisplay = ({ rating = 0 }: { rating?: number }) => (
   <div className="flex space-x-1 mt-1">
     {[1, 2, 3, 4, 5].map((val) => (
@@ -109,6 +94,7 @@ const StarRating = ({
   </div>
 );
 
+// --- MAIN PAGE COMPONENT ---
 export default function VeterinariansPage() {
   const [veterinarians, setVeterinarians] = useState<Veterinarian[]>([]);
   const [filteredVeterinarians, setFilteredVeterinarians] = useState<
@@ -131,7 +117,6 @@ export default function VeterinariansPage() {
     [key: number]: Rating[];
   }>({});
 
-  // CV Viewer modal
   const [cvViewerOpen, setCvViewerOpen] = useState(false);
   const [selectedCV, setSelectedCV] = useState<CV["parsedData"] | null>(null);
 
@@ -202,7 +187,6 @@ export default function VeterinariansPage() {
 
       const vets = data.data.veterinarians;
 
-      // Fetch each vet's CV
       const vetsWithCVs = await Promise.all(
         vets.map(async (vet) => {
           try {
@@ -211,11 +195,7 @@ export default function VeterinariansPage() {
             );
             if (!cvRes.ok) throw new Error("CV not found");
             const cvData = await cvRes.json();
-
-            return {
-              ...vet,
-              cv: cvData.success ? cvData.data : null,
-            };
+            return { ...vet, cv: cvData.success ? cvData.data : null };
           } catch {
             return { ...vet, cv: null };
           }
@@ -223,8 +203,6 @@ export default function VeterinariansPage() {
       );
 
       setVeterinarians(vetsWithCVs);
-      setFilteredVeterinarians(vetsWithCVs);
-
       vetsWithCVs.forEach((vet) => fetchVetRatings(vet.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -245,6 +223,7 @@ export default function VeterinariansPage() {
         }
       );
 
+      if (!res.ok) throw new Error('Failed to fetch ratings');
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to fetch ratings");
 
@@ -321,10 +300,7 @@ export default function VeterinariansPage() {
 
       toast.success("✅ Rating submitted successfully!");
       setShowRatingModal(false);
-
       fetchVetRatings(selectedVet.id);
-      updateVetRatingLocally(selectedVet.id, rating);
-
       setRating(0);
       setComment("");
     } catch (e: any) {
@@ -334,7 +310,6 @@ export default function VeterinariansPage() {
     }
   };
 
-  // Open CV viewer modal with selected CV data
   const openCVViewer = (cv: CV | null) => {
     if (!cv || !cv.parsedData) {
       toast.error("No CV data available");
@@ -415,10 +390,7 @@ export default function VeterinariansPage() {
         {/* Vet Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredVeterinarians.map((vet) => (
-            <div
-              key={vet.id}
-              className="bg-white rounded-xl shadow-lg p-6 flex flex-col justify-between hover:shadow-2xl transition-shadow duration-300"
-            >
+            <div key={vet.id} className="bg-white rounded-xl shadow-lg p-6 flex flex-col justify-between hover:shadow-2xl transition-shadow duration-300">
               <div>
                 <h3 className="text-2xl font-semibold text-gray-900 mb-1">
                   {vet.name}
@@ -447,7 +419,6 @@ export default function VeterinariansPage() {
         </div>
       </div>
 
-      {/* Detailed Info Modal */}
       {selectedVet && (
         <div className="fixed inset-0 bg-black bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-8 relative shadow-2xl">
@@ -491,42 +462,43 @@ export default function VeterinariansPage() {
 
               <div className="flex flex-wrap gap-4">
                 <Link href={`/farmer/messages/chart/${selectedVet.id}`}>
-                  <button className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-shadow shadow-md">
-                    Message
-                  </button>
+                  <button className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-shadow shadow-md">Message</button>
                 </Link>
                 {/* <button
                   onClick={() => {
                     setShowRatingModal(true);
                     setVetRatings(vetRatingsMap[selectedVet.id] || []);
-                    setRating(0);
-                    setComment('');
                   }}
                   disabled={selectedVet.hasRated}
-                  className={`px-6 py-2 rounded-lg font-semibold transition-shadow shadow-md ${
-                    selectedVet.hasRated
-                      ? 'bg-gray-400 cursor-not-allowed text-gray-700'
-                      : 'bg-orange-500 hover:bg-orange-600 text-white'
-                  }`}
+                  className={`px-6 py-2 rounded-lg font-semibold transition-shadow shadow-md ${selectedVet.hasRated ? 'bg-gray-400 cursor-not-allowed text-gray-700' : 'bg-orange-500 hover:bg-orange-600 text-white'}`}
                 >
                   {selectedVet.hasRated ? 'Already Rated' : 'Rate'}
                 </button> */}
 
+                {/* --- FIX START --- */}
+                {/* The outer check ensures the button only renders if a CV exists. */}
                 {selectedVet.cv && (
                   <button
-                    onClick={() => openCVViewer(selectedVet.cv)}
+                    onClick={() => {
+                      // The inner check satisfies TypeScript's type checker.
+                      if (selectedVet.cv) {
+                        openCVViewer(selectedVet.cv);
+                      }
+                    }}
                     className="px-6 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg font-semibold shadow-md"
                   >
                     View CV
                   </button>
                 )}
+                {/* --- FIX END --- */}
+
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Rating Modal */}
+      {/* Other modals remain unchanged */}
       {showRatingModal && selectedVet && (
         <div className="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 relative shadow-2xl">
@@ -590,7 +562,6 @@ export default function VeterinariansPage() {
         </div>
       )}
 
-      {/* CV Viewer Modal */}
       {cvViewerOpen && selectedCV && (
         <div className="fixed inset-0 bg-black bg-opacity-80 backdrop-blur-sm flex items-center justify-center z-50 p-6 overflow-auto">
           <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-8 relative shadow-2xl">

@@ -16,7 +16,7 @@ import {
 
 // --- TYPE DEFINITIONS ---
 interface PostedBy {
-  id: number;
+  id: string;
   name: string;
   email: string;
 }
@@ -74,9 +74,20 @@ const FindWorkPage: React.FC = () => {
           return;
         }
         const data: any = await res.json();
-        const jobsArray = Array.isArray(data.jobs) ? data.jobs : Array.isArray(data.data?.jobs) ? data.data.jobs : [];
-        setJobs(jobsArray);
-        const uniqueAnimals = Array.from(new Set(jobsArray.map((job: any) => (job.animal || '').toLowerCase())));
+        const jobsArray = Array.isArray(data.jobs) 
+          ? data.jobs 
+          : Array.isArray(data.data?.jobs) 
+            ? data.data.jobs 
+            : [];
+
+        // Cast jobsArray to Job[]
+        const jobsTyped = jobsArray as Job[];
+        setJobs(jobsTyped);
+
+        // Extract unique animals as strings
+        const uniqueAnimals: string[] = Array.from(
+          new Set(jobsTyped.map(job => (job.animal || '').toLowerCase()))
+        );
         setAnimalTypes(uniqueAnimals);
       } catch (err: any) {
         setJobs([]);
@@ -240,4 +251,4 @@ const FindWorkPage: React.FC = () => {
   );
 };
 
-export default FindWorkPage; 
+export default FindWorkPage;

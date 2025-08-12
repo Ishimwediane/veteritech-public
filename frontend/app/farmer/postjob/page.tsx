@@ -50,7 +50,7 @@ export default function HireVetPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [editingJob, setEditingJob] = useState<Job | null>(null);
+  const [editingJob, setEditingJob] = useState<Job | undefined>(undefined);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState('');
@@ -262,7 +262,7 @@ export default function HireVetPage() {
       }
       showToast('Job updated successfully!');
       setEditOpen(false);
-      setEditingJob(null);
+      setEditingJob(undefined);
       fetchJobs();
     } catch (err) {
       console.error(err);

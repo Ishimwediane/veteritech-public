@@ -1,7 +1,6 @@
 "use client"
 
-import type React from "react"
-import { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import axios from "axios"
 import toast, { Toaster } from "react-hot-toast"
 import { FiSearch, FiMessageCircle, FiAlertTriangle, FiMenu, FiPaperclip, FiImage, FiX, FiDownload, FiEdit3, FiTrash2, FiTrash } from "react-icons/fi"
@@ -58,6 +57,14 @@ interface Livestock {
   animalType: string
 }
 
+// Added for better type safety in the modal
+interface NewJobData {
+  title: string
+  description: string
+  location: string
+  contact: string
+  animal: string
+}
 
 // --- Image Component with Error Handling ---
 const ImageWithFallback: React.FC<{ 
@@ -242,10 +249,12 @@ const ReportModal: React.FC<{
   )
 }
 
+// --- FIX START: The prop type definition for AssignJobModal is corrected here ---
 const AssignJobModal: React.FC<{
     isOpen: boolean
     onClose: () => void
-    onConfirm: () => void
+    // The `onConfirm` prop now correctly expects two arguments
+    onConfirm: (isCreating: boolean, data: NewJobData | string) => void
     vetName: string
     token: string | null
 }> = ({ isOpen, onClose, onConfirm, vetName, token }) => {
@@ -253,7 +262,7 @@ const AssignJobModal: React.FC<{
     const [livestockOptions, setLivestockOptions] = useState<Livestock[]>([])
     const [selectedJobId, setSelectedJobId] = useState('')
     const [creatingNewJob, setCreatingNewJob] = useState(false)
-    const [newJobData, setNewJobData] = useState({ title: '', description: '', location: '', contact: '', animal: '' })
+    const [newJobData, setNewJobData] = useState<NewJobData>({ title: '', description: '', location: '', contact: '', animal: '' })
 
     // Fetch farmer's jobs when modal opens
     useEffect(() => {
@@ -327,12 +336,14 @@ const AssignJobModal: React.FC<{
                 )}
                 <div className="flex justify-end gap-3 mt-6">
                     <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100">Cancel</button>
+                    {/* This onClick call is now valid */}
                     <button onClick={() => onConfirm(creatingNewJob, creatingNewJob ? newJobData : selectedJobId)} className="px-4 py-2 bg-green-950 text-white rounded-lg hover:bg-green-800 disabled:opacity-50" disabled={!selectedJobId && !isNewJobFormValid}>{creatingNewJob ? 'Create & Assign' : 'Assign'}</button>
                 </div>
             </div>
         </div>
     )
 }
+// --- FIX END ---
 
 
 // --- Main Page Component ---
@@ -568,9 +579,7 @@ const MessagesPage: React.FC = () => {
     } catch (err: any) { toast.error(err?.response?.data?.message || "Report failed.") } finally { setIsReportModalOpen(false) }
   }
 
-// In your Farmer MessagesPage.tsx component
-
-const handleAssignJob = async (isCreating: boolean, data: typeof newJobData | string) => {
+  const handleAssignJob = async (isCreating: boolean, data: NewJobData | string) => {
     if (!token || !activeChatId) return;
     
     const activeVet = conversations.find(c => c.id === activeChatId)?.veterinarian;
@@ -583,25 +592,21 @@ const handleAssignJob = async (isCreating: boolean, data: typeof newJobData | st
 
     try {
         if (isCreating) {
-            // --- SIMPLIFIED LOGIC FOR CREATING & ASSIGNING ---
-            const jobData = data as typeof newJobData;
+            const jobData = data as NewJobData;
             
-            // Validate form fields
             if (!jobData.title.trim() || !jobData.description.trim() || !jobData.location.trim() || !jobData.contact.trim() || !jobData.animal.trim()) {
                 toast.error('Please fill all new job fields', { id: loadingToast });
                 return;
             }
 
-            // Make a SINGLE API call to create and assign
             await axios.post('https://veteritech.onrender.com/jobs/jobs', 
-                { ...jobData, assignedToVetId: activeVet.id }, // Pass the vet ID directly
+                { ...jobData, assignedToVetId: activeVet.id },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
             toast.success('New job created and assigned!', { id: loadingToast });
 
         } else {
-            // This logic for assigning an EXISTING job remains the same
             const jobIdToAssign = data as string;
             if (!jobIdToAssign) {
                 toast.error('Please select a job to assign', { id: loadingToast });
@@ -610,17 +615,17 @@ const handleAssignJob = async (isCreating: boolean, data: typeof newJobData | st
 
             await axios.post(
                 `https://veteritech.onrender.com/jobs/jobs/${jobIdToAssign}/assign-vet`, 
-                { vetId: activeVet.id }, // Send vetId in the body
+                { vetId: activeVet.id },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             toast.success('Job assigned successfully!', { id: loadingToast });
         }
         
-        setIsAssignModalOpen(false); // Close modal on success
+        setIsAssignModalOpen(false);
     } catch (error: any) {
         toast.error(error.response?.data?.message || 'Failed to assign job', { id: loadingToast });
     }
-};
+  };
 
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 Bytes'
@@ -640,7 +645,7 @@ const handleAssignJob = async (isCreating: boolean, data: typeof newJobData | st
   })
 
   const activeConversation = conversations.find(c => c.id === activeChatId)
-  const otherUser = activeConversation?.veterinarian // For farmer, other user is always the vet
+  const otherUser = activeConversation?.veterinarian
   const isOtherUserOnline = activeConversation ? activeConversation.veterinarianOnline : false
   const otherUserLastSeen = activeConversation ? activeConversation.veterinarianLastSeen : undefined
 
@@ -725,7 +730,7 @@ const handleAssignJob = async (isCreating: boolean, data: typeof newJobData | st
                               </div>
                             ) : (
                               <>
-                                {msg.messageType === "photo" && msg.photo && (<ImageWithFallback src={msg.photo} alt="photo" className="max-w-xs rounded-md mb-2" onClick={() => setFullScreenImageUrl(msg.photo)}/>)}
+                                {msg.messageType === "photo" && msg.photo && (<ImageWithFallback src={msg.photo} alt="photo" className="max-w-xs rounded-md mb-2" onClick={() => setFullScreenImageUrl(msg.photo ?? null)}/>)}
                                 {msg.content && (<p className="break-words">{msg.content}{msg.isEdited && <span className="text-xs opacity-70 ml-2">(edited)</span>}</p>)}
                                 <span className="text-xs opacity-70 mt-1 block text-right">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                               </>

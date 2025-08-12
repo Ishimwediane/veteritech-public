@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Product } from '@/data/dummy-products';
+import { Product } from './ProductContext';
 
 export interface CartItem extends Product {
   quantity: number;
