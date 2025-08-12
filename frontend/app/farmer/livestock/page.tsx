@@ -35,9 +35,22 @@ export default function LivestockPage() {
 
   const BASE_URL = 'https://veteritech.onrender.com/livestock';
 
+  // Get token once here
+  const token = localStorage.getItem('authToken');
+
+  // Create axios instance with Authorization header if token exists
+  const axiosInstance = axios.create({
+    baseURL: BASE_URL,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
   useEffect(() => {
+    if (!token) {
+      showMessage('User not authenticated.', 'error');
+      return;
+    }
     fetchLivestock();
-  }, []);
+  }, [token]);
 
   const showMessage = (text: string, type: 'success' | 'error') => {
     setMessage({ text, type });
@@ -47,7 +60,7 @@ export default function LivestockPage() {
   const fetchLivestock = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${BASE_URL}/livestock`);
+      const res = await axiosInstance.get('/mylivestock');
       setLivestockList(res.data.livestock || []);
     } catch (err) {
       console.error('Fetch Error:', err);
@@ -65,7 +78,7 @@ export default function LivestockPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const token = localStorage.getItem('authToken');
+
     if (!token) {
       showMessage('User not authenticated.', 'error');
       return;
@@ -79,14 +92,10 @@ export default function LivestockPage() {
 
     try {
       if (editingId !== null) {
-        await axios.put(`${BASE_URL}/livestock/${editingId}`, payload, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
+        await axiosInstance.put(`/livestock/${editingId}`, payload);
         showMessage('Livestock updated successfully.', 'success');
       } else {
-        await axios.post(`${BASE_URL}/livestock`, payload, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
+        await axiosInstance.post('/livestock', payload);
         showMessage('Livestock created successfully.', 'success');
       }
 
@@ -115,16 +124,13 @@ export default function LivestockPage() {
   };
 
   const handleDelete = async (id: number) => {
-    const token = localStorage.getItem('authToken');
     if (!token) {
       showMessage('User not authenticated.', 'error');
       return;
     }
 
     try {
-      await axios.delete(`${BASE_URL}/livestock/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await axiosInstance.delete(`/livestock/${id}`);
       showMessage('Livestock deleted successfully.', 'success');
       fetchLivestock();
     } catch (err: any) {
