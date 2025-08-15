@@ -25,6 +25,18 @@ export class UserService {
   async findByEmail(email: string): Promise<User | null> {
     return await User.findOne({ where: { email } });
   }
+  
+    async findByPhoneNumber(phoneNumber: string): Promise<User | null> {
+    return await User.findOne({ where: { phoneNumber } });
+  }
+  
+  async findAllByRole(role: string): Promise<User[]> {
+    return await User.findAll({ where: { role, isActive: true } });
+  }
+
+  async findAllIncludingInactive(): Promise<User[]> {
+    return await User.findAll();
+  }
 
   async update(id: number, updatedData: Partial<User>): Promise<User | null> {
     const user = await User.findByPk(id);
@@ -42,5 +54,9 @@ export class UserService {
   async delete(id: number): Promise<boolean> {
     const deletedCount = await User.destroy({ where: { id } });
     return deletedCount > 0;
+  }
+
+  async create(userData: any): Promise<User> {
+    return await User.create(userData);
   }
 }

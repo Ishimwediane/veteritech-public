@@ -17,4 +17,4 @@ router.delete('/:id', authenticated, isAdmin, productController.deleteProduct);
 export default router;
 
 
-;
+

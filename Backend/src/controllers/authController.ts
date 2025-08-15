@@ -29,14 +29,24 @@ export const signup = asyncHandler(async (
   res: Response<ApiResponse>,
   next: NextFunction
 ) => {
-  const { name, email, password, role } = req.body;
+  const { name, email, password, role, address, specialization, availability,phoneNumber } = req.body;
 
   const existingUser = await userService.findByEmail(email);
   if (existingUser) {
     throw new ConflictError('User with this email already exists');
   }
 
-  const newUser = await authService.create({ name, email, password, role });
+  // Only include specialization and availability if role is veterinarian
+  let userData: any = { name, email, password, role, address , phoneNumber };
+  if (role === 'veterinarian') {
+    userData.specialization = specialization;
+    userData.availability = availability;
+  }
+
+  const newUser = await authService.create(userData);
+
+  // Generate JWT token for the new user
+  const token = generateJWT(newUser);
 
   res.status(201).json({
     success: true,
@@ -46,8 +56,13 @@ export const signup = asyncHandler(async (
         id: newUser.id,
         name: newUser.name,
         email: newUser.email,
-        role: newUser.role
-      }
+        phoneNumber: newUser.phoneNumber,
+        role: newUser.role,
+        address: newUser.address,
+        specialization: newUser.specialization,
+        availability: newUser.availability,
+      },
+      token
     }
   });
 }) as RequestHandler;
@@ -79,7 +94,10 @@ export const login = asyncHandler(async (
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
+        address: user.address,
+        specialization: user.specialization,
+        availability: user.availability,
       },
       token
     }
